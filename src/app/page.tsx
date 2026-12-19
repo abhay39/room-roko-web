@@ -165,22 +165,23 @@ export default function ExplorePage() {
           />
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-r from-zinc-950/90 via-teal-950/70 to-zinc-950/45"
+            className="absolute inset-0 bg-gradient-to-r from-[#231914]/90 via-[#3b2218]/65 to-[#1f1814]/35"
           />
 
           <div className="relative flex flex-col justify-between gap-8 px-6 pt-12 pb-20 sm:px-12 sm:pt-16 sm:pb-24 lg:flex-row lg:items-end">
             <div className="max-w-2xl">
-              <span className="inline-flex items-center gap-2 rounded-full bg-white/12 px-3.5 py-1.5 text-xs font-medium text-emerald-200 backdrop-blur-md ring-1 ring-white/20">
-                <Sparkles className="h-3.5 w-3.5 text-emerald-300" />
-                Bed-level availability · Live from database
+              <span className="inline-flex items-center gap-2 rounded-full bg-white/14 px-3.5 py-1.5 text-xs font-medium text-[#fde9df] backdrop-blur-md ring-1 ring-white/25">
+                <Sparkles className="h-3.5 w-3.5 text-[#f6b89e]" />
+                Warm stays · Honest rent · Live bed grid
               </span>
-              <h1 className="mt-4 text-4xl font-bold tracking-tight text-white sm:text-5xl lg:leading-[1.08]">
-                Find your next home,{" "}
-                <span className="text-emerald-300">bed by bed.</span>
+              <h1 className="font-display mt-4 text-4xl font-semibold tracking-tight text-white sm:text-5xl lg:leading-[1.08]">
+                Find a place that truly feels{" "}
+                <span className="italic text-[#f6be9e]">like home.</span>
               </h1>
-              <p className="mt-3.5 max-w-xl text-sm leading-relaxed text-zinc-200/90 sm:text-base">
-                Browse verified PGs, hostels, and co-living residences with real
-                floor layouts, weekly food menus, and interactive Google Maps.
+              <p className="mt-3.5 max-w-xl text-sm leading-relaxed text-[#f5ece4]/90 sm:text-base">
+                Settle into sunlit PGs, welcoming hostels, and calm co-living
+                spaces — complete with real room availability, home-style weekly
+                menus, and exact neighborhood maps.
               </p>
             </div>
 

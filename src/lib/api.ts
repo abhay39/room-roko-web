@@ -8,6 +8,7 @@ import type {
   HealthResponse,
   LoginPayload,
   LoginResponse,
+  ManagedProperty,
   Property,
   PropertyBasePayload,
   PropertyFilters,
@@ -267,9 +268,9 @@ export const api = {
       `/properties/get-property-details/${encodeURIComponent(propertyRef)}`
     ),
 
-  // Properties (Owner)
+  // Properties (Owner / Staff)
   listMyProperties: () =>
-    request<Property[]>("/properties/list-my-properties", { auth: true }),
+    request<ManagedProperty[]>("/properties/list-my-properties", { auth: true }),
 
   createProperty: (payload: PropertyBasePayload) =>
     request<Property>("/properties/add-new-property", {

@@ -118,8 +118,8 @@ function AuthPageContent() {
           <Building2 className="h-3.5 w-3.5" />
           RoomRoko Platform
         </div>
-        <h1 className="text-3xl font-semibold tracking-tight text-zinc-950">
-          Clean bed-level control for modern PGs & hostels.
+        <h1 className="font-display text-3xl font-semibold tracking-tight text-zinc-950">
+          Coming home starts with feeling safe, seen & settled.
         </h1>
         <p className="text-sm leading-relaxed text-zinc-600">
           Browse verified listings as a tenant, or sign up as a property owner to

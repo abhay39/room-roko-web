@@ -24,14 +24,14 @@ import {
 } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { paiseToInr } from "@/lib/format";
-import type { Property, PropertyBasePayload } from "@/lib/types";
+import type { ManagedProperty, PropertyBasePayload } from "@/lib/types";
 
 export default function DashboardPage() {
   const router = useRouter();
   const { user, loading: authLoading, canManageProperties } = useAuth();
   const toast = useToast();
 
-  const [properties, setProperties] = useState<Property[]>([]);
+  const [properties, setProperties] = useState<ManagedProperty[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
@@ -153,19 +153,22 @@ export default function DashboardPage() {
         )
       : 0;
 
+  const isCaretaker = user.role === "caretaker";
+
   return (
     <div className="mx-auto max-w-7xl space-y-8 px-4 py-10 sm:px-6 lg:px-8">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wider text-teal-700">
-            Owner Workspace
+            {isCaretaker ? "Caretaker Workspace" : "Owner Workspace"}
           </p>
-          <h1 className="mt-1 text-3xl font-semibold tracking-tight text-zinc-950">
-            Your properties
+          <h1 className="font-display mt-1 text-3xl font-semibold tracking-tight text-zinc-950">
+            {isCaretaker ? "Assigned properties" : "Your properties"}
           </h1>
           <p className="mt-1 text-sm text-zinc-500">
-            Select any property to configure floors, rooms, individual beds, and
-            staff permissions.
+            {isCaretaker
+              ? "Open any assigned property to manage the rooms, beds, and tasks you have access to."
+              : "Select any property to configure floors, rooms, individual beds, and staff permissions."}
           </p>
         </div>
 
@@ -181,7 +184,7 @@ export default function DashboardPage() {
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <Card className="p-4">
           <div className="flex items-center justify-between text-xs text-zinc-500">
-            <span>Total properties</span>
+            <span>{isCaretaker ? "Assigned stays" : "Total properties"}</span>
             <Building2 className="h-4 w-4 text-zinc-400" />
           </div>
           <p className="mt-2 tabular-nums text-2xl font-semibold text-zinc-950">
@@ -240,14 +243,22 @@ export default function DashboardPage() {
       ) : properties.length === 0 ? (
         <EmptyState
           icon={<Building2 className="h-5 w-5" />}
-          title="No properties yet"
-          description="Create your first PG, hostel, or co-living property to start adding floors, rooms, and beds."
+          title={isCaretaker ? "No assigned properties yet" : "No properties yet"}
+          description={
+            isCaretaker
+              ? "Ask a property owner to add your User ID (from your Profile page) as a caretaker on their property."
+              : "Create your first PG, hostel, or co-living property to start adding floors, rooms, and beds."
+          }
           action={
-            (user.role === "owner" || user.role === "admin") && (
+            (user.role === "owner" || user.role === "admin") ? (
               <Button onClick={() => setCreateOpen(true)}>
                 <Plus className="h-4 w-4" />
                 Add your first property
               </Button>
+            ) : (
+              <Link href="/profile">
+                <Button variant="secondary">Copy my User ID</Button>
+              </Link>
             )
           }
         />
@@ -259,6 +270,8 @@ export default function DashboardPage() {
               property={property}
               href={`/dashboard/properties/${property.id}`}
               showStatus
+              roleLabel={property.my_staff_role}
+              permissions={property.my_permissions}
             />
           ))}
         </div>

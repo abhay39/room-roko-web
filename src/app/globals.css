@@ -1,27 +1,60 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f8f8f7;
+  --background: #faf6f0;
   --surface: #ffffff;
-  --foreground: #09090b;
-  --muted: #71717a;
-  --border: #e7e7e4;
-  --accent: #0f766e;
-  --accent-hover: #115e59;
-  --accent-soft: #f0fdfa;
+  --surface-warm: #f4eee4;
+  --foreground: #1f1b18;
+  --muted: #6e655d;
+  --border: #e8dfd2;
+  --accent: #c2593f;
+  --accent-hover: #a64731;
+  --accent-soft: #fdf2ee;
+  --sage: #2f6f5e;
+  --sage-soft: #edf6f2;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-surface: var(--surface);
+  --color-surface-warm: var(--surface-warm);
   --color-foreground: var(--foreground);
   --color-muted: var(--muted);
   --color-border: var(--border);
   --color-accent: var(--accent);
   --color-accent-hover: var(--accent-hover);
   --color-accent-soft: var(--accent-soft);
-  --font-sans: var(--font-geist-sans);
+  --color-sage: var(--sage);
+  --color-sage-soft: var(--sage-soft);
+  --font-sans: var(--font-jakarta);
+  --font-display: var(--font-fraunces);
   --font-mono: var(--font-geist-mono);
+
+  /* Remap teal scale -> warm terracotta & clay so the whole app feels cohesive & inviting */
+  --color-teal-50: #fdf3ef;
+  --color-teal-100: #fae3da;
+  --color-teal-200: #f3c4b3;
+  --color-teal-300: #e79d84;
+  --color-teal-400: #d87658;
+  --color-teal-500: #c2593f;
+  --color-teal-600: #b84f36;
+  --color-teal-700: #b24b33;
+  --color-teal-800: #933c29;
+  --color-teal-900: #783324;
+  --color-teal-950: #411810;
+
+  /* Soften cold zinc scale -> warm sand & espresso neutrals */
+  --color-zinc-50: #f7f3ec;
+  --color-zinc-100: #efe9de;
+  --color-zinc-200: #e5ddd0;
+  --color-zinc-300: #d3c7b5;
+  --color-zinc-400: #9e9285;
+  --color-zinc-500: #6f655c;
+  --color-zinc-600: #554c45;
+  --color-zinc-700: #413934;
+  --color-zinc-800: #2f2925;
+  --color-zinc-900: #231e1b;
+  --color-zinc-950: #1b1714;
 }
 
 html {
@@ -32,13 +65,17 @@ html,
 body {
   background-color: var(--background);
   color: var(--foreground);
-  font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
+  font-family: var(--font-jakarta), system-ui, -apple-system, sans-serif;
   text-rendering: optimizeLegibility;
 }
 
+.font-display {
+  font-family: var(--font-fraunces), Georgia, serif;
+}
+
 ::selection {
-  background-color: #ccfbf1;
-  color: #134e4a;
+  background-color: #fae3da;
+  color: #783324;
 }
 
 * {

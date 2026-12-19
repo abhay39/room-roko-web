@@ -258,7 +258,7 @@ export default function PropertyDetailPage() {
             </Badge>
           </div>
 
-          <h1 className="text-3xl font-bold tracking-tight text-zinc-950 sm:text-4xl">
+          <h1 className="font-display text-3xl font-semibold tracking-tight text-zinc-950 sm:text-4xl">
             {property.name}
           </h1>
 

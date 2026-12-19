@@ -1,7 +1,14 @@
 export type UserRole = "tenant" | "owner" | "admin" | "caretaker";
 export type UserGender = "male" | "female" | "other";
-export type KycStatus = "pending" | "verified" | "rejected";
+export type KycStatus = "not_submitted" | "pending" | "verified" | "rejected";
 export type UserStatus = "active" | "inactive" | "banned";
+
+export interface StaffAssignmentSummary {
+  property_id: string;
+  staff_role: string;
+  permissions: string[];
+  is_active: boolean;
+}
 
 export interface User {
   id: string;
@@ -18,6 +25,7 @@ export interface User {
   whatsapp_opt_in_at: string | null;
   status: UserStatus | string;
   created_at: string;
+  staff_assignments?: StaffAssignmentSummary[];
 }
 
 export interface RegisterPayload {
@@ -123,6 +131,11 @@ export interface Property extends PropertyBasePayload {
   verified_at: string | null;
   created_at: string;
   updated_at: string;
+}
+
+export interface ManagedProperty extends Property {
+  my_staff_role?: string | null;
+  my_permissions?: string[];
 }
 
 export interface PropertyOwnerInfo {

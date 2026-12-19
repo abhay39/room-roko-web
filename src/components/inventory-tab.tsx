@@ -47,10 +47,22 @@ import {
   type SharingType,
 } from "@/lib/types";
 
-export function InventoryTab({ propertyId }: { propertyId: string }) {
+export function InventoryTab({
+  propertyId,
+  canSetupRoomsBeds = true,
+  canUpdateBedStatus = true,
+  canDeleteBed: canDeleteBedProp,
+}: {
+  propertyId: string;
+  canSetupRoomsBeds?: boolean;
+  canUpdateBedStatus?: boolean;
+  canDeleteBed?: boolean;
+}) {
   const { user } = useAuth();
   const toast = useToast();
-  const canDeleteBed = user?.role === "owner" || user?.role === "admin";
+  const canDeleteBed =
+    canDeleteBedProp ?? (user?.role === "owner" || user?.role === "admin");
+  const canOpenEditBed = canSetupRoomsBeds || canUpdateBedStatus;
 
   // Floors
   const [floors, setFloors] = useState<PropertyFloor[]>([]);
@@ -400,36 +412,42 @@ export function InventoryTab({ propertyId }: { propertyId: string }) {
     if (!editingBed || !selectedRoomId) return;
     setEditBedError(null);
 
-    if (needsLockId && !editBedLockId.trim()) {
+    if (canUpdateBedStatus && needsLockId && !editBedLockId.trim()) {
       setEditBedError(`Active lock UUID is required for ${editBedStatus}.`);
       return;
     }
-    if (needsTenancyId && !editBedTenancyId.trim()) {
+    if (canUpdateBedStatus && needsTenancyId && !editBedTenancyId.trim()) {
       setEditBedError(
         `Current tenancy UUID is required for ${editBedStatus}.`
       );
       return;
     }
-    if (needsAvailableFrom && !editBedAvailableFrom) {
+    if (canUpdateBedStatus && needsAvailableFrom && !editBedAvailableFrom) {
       setEditBedError(`Available-from date is required for ${editBedStatus}.`);
       return;
     }
 
     setUpdatingBed(true);
     try {
-      await api.updateBed(propertyId, selectedRoomId, editingBed.id, {
+      const payload: Parameters<typeof api.updateBed>[3] = {
         version: editingBed.version,
-        bed_code: editBedCode.trim().toUpperCase(),
-        status: editBedStatus,
-        rent_override_paise: editBedRent.trim()
+      };
+      if (canSetupRoomsBeds) {
+        payload.bed_code = editBedCode.trim().toUpperCase();
+        payload.rent_override_paise = editBedRent.trim()
           ? rupeesToPaise(editBedRent)
-          : null,
-        available_from: editBedAvailableFrom || null,
-        active_lock_id: needsLockId ? editBedLockId.trim() : null,
-        current_tenancy_id: needsTenancyId
+          : null;
+      }
+      if (canUpdateBedStatus) {
+        payload.status = editBedStatus;
+        payload.available_from = editBedAvailableFrom || null;
+        payload.active_lock_id = needsLockId ? editBedLockId.trim() : null;
+        payload.current_tenancy_id = needsTenancyId
           ? editBedTenancyId.trim()
-          : editBedTenancyId.trim() || null,
-      });
+          : editBedTenancyId.trim() || null;
+      }
+
+      await api.updateBed(propertyId, selectedRoomId, editingBed.id, payload);
       toast.success(`Bed ${editBedCode.trim().toUpperCase()} updated`);
       setEditingBed(null);
       await loadBeds(selectedRoomId, bedStatusFilter);
@@ -478,14 +496,16 @@ export function InventoryTab({ propertyId }: { propertyId: string }) {
             <h2 className="text-sm font-semibold text-zinc-900">Floors</h2>
             <span className="text-xs text-zinc-400">({floors.length})</span>
           </div>
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => setAddFloorsOpen(true)}
-          >
-            <Plus className="h-3.5 w-3.5" />
-            Add floors
-          </Button>
+          {canSetupRoomsBeds && (
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => setAddFloorsOpen(true)}
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Add floors
+            </Button>
+          )}
         </div>
 
         {floorsLoading ? (
@@ -520,19 +540,21 @@ export function InventoryTab({ propertyId }: { propertyId: string }) {
                   >
                     Floor {floor.floor_number}
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => setFloorToDelete(floor)}
-                    title={`Delete Floor ${floor.floor_number}`}
-                    className={cn(
-                      "cursor-pointer border-l px-2 py-1.5 opacity-60 transition-opacity hover:opacity-100",
-                      active
-                        ? "border-white/20 text-white"
-                        : "border-zinc-200 text-zinc-500 hover:text-rose-600"
-                    )}
-                  >
-                    <Trash2 className="h-3 w-3" />
-                  </button>
+                  {canSetupRoomsBeds && (
+                    <button
+                      type="button"
+                      onClick={() => setFloorToDelete(floor)}
+                      title={`Delete Floor ${floor.floor_number}`}
+                      className={cn(
+                        "cursor-pointer border-l px-2 py-1.5 opacity-60 transition-opacity hover:opacity-100",
+                        active
+                          ? "border-white/20 text-white"
+                          : "border-zinc-200 text-zinc-500 hover:text-rose-600"
+                      )}
+                    >
+                      <Trash2 className="h-3 w-3" />
+                    </button>
+                  )}
                 </div>
               );
             })}
@@ -552,10 +574,12 @@ export function InventoryTab({ propertyId }: { propertyId: string }) {
                   Floor {selectedFloor.floor_number} Rooms
                 </h2>
               </div>
-              <Button size="sm" variant="secondary" onClick={openCreateRoom}>
-                <Plus className="h-3.5 w-3.5" />
-                Room
-              </Button>
+              {canSetupRoomsBeds && (
+                <Button size="sm" variant="secondary" onClick={openCreateRoom}>
+                  <Plus className="h-3.5 w-3.5" />
+                  Room
+                </Button>
+              )}
             </div>
 
             {roomsLoading ? (
@@ -595,30 +619,32 @@ export function InventoryTab({ propertyId }: { propertyId: string }) {
                             </span>
                           </p>
                         </div>
-                        <div className="flex items-center gap-1">
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              openEditRoom(room);
-                            }}
-                            className="cursor-pointer rounded-md p-1 text-zinc-400 hover:bg-white hover:text-zinc-800"
-                            title="Edit room"
-                          >
-                            <Pencil className="h-3.5 w-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setRoomToDelete(room);
-                            }}
-                            className="cursor-pointer rounded-md p-1 text-zinc-400 hover:bg-white hover:text-rose-600"
-                            title="Delete room"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
+                        {canSetupRoomsBeds && (
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                openEditRoom(room);
+                              }}
+                              className="cursor-pointer rounded-md p-1 text-zinc-400 hover:bg-white hover:text-zinc-800"
+                              title="Edit room"
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setRoomToDelete(room);
+                              }}
+                              className="cursor-pointer rounded-md p-1 text-zinc-400 hover:bg-white hover:text-rose-600"
+                              title="Delete room"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        )}
                       </div>
 
                       <div className="mt-2.5 flex flex-wrap gap-1.5 text-[11px]">
@@ -681,20 +707,22 @@ export function InventoryTab({ propertyId }: { propertyId: string }) {
                     >
                       <RefreshCw className="h-3.5 w-3.5" />
                     </Button>
-                    <Button
-                      size="sm"
-                      onClick={() => {
-                        setNewBedCode(
-                          String.fromCharCode(65 + (beds.length % 26))
-                        );
-                        setNewBedRent("");
-                        setNewBedAvailableFrom("");
-                        setCreateBedOpen(true);
-                      }}
-                    >
-                      <Plus className="h-3.5 w-3.5" />
-                      Add bed
-                    </Button>
+                    {canSetupRoomsBeds && (
+                      <Button
+                        size="sm"
+                        onClick={() => {
+                          setNewBedCode(
+                            String.fromCharCode(65 + (beds.length % 26))
+                          );
+                          setNewBedRent("");
+                          setNewBedAvailableFrom("");
+                          setCreateBedOpen(true);
+                        }}
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                        Add bed
+                      </Button>
+                    )}
                   </div>
                 </div>
 
@@ -761,7 +789,7 @@ export function InventoryTab({ propertyId }: { propertyId: string }) {
                           : "Switch status filter to All to see other beds in this room."
                       }
                       action={
-                        bedStatusFilter === "ALL" && (
+                        bedStatusFilter === "ALL" && canSetupRoomsBeds && (
                           <Button
                             size="sm"
                             onClick={() => setCreateBedOpen(true)}
@@ -785,9 +813,10 @@ export function InventoryTab({ propertyId }: { propertyId: string }) {
                       return (
                         <div
                           key={bed.id}
-                          onClick={() => openEditBed(bed)}
+                          onClick={() => canOpenEditBed && openEditBed(bed)}
                           className={cn(
-                            "group flex cursor-pointer flex-col justify-between rounded-xl border p-4 transition-all hover:shadow-sm",
+                            "group flex flex-col justify-between rounded-xl border p-4 transition-all",
+                            canOpenEditBed && "cursor-pointer hover:shadow-sm",
                             meta.cardClass
                           )}
                         >
@@ -1086,17 +1115,35 @@ export function InventoryTab({ propertyId }: { propertyId: string }) {
             )}
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Field label="Bed code" required>
+              <Field
+                label="Bed code"
+                hint={
+                  !canSetupRoomsBeds
+                    ? "Requires room & bed setup permission"
+                    : undefined
+                }
+                required
+              >
                 <Input
                   value={editBedCode}
                   onChange={(e) => setEditBedCode(e.target.value)}
+                  disabled={!canSetupRoomsBeds}
                   required
                 />
               </Field>
-              <Field label="Status" required>
+              <Field
+                label="Status"
+                hint={
+                  !canUpdateBedStatus
+                    ? "Requires bed status update permission"
+                    : undefined
+                }
+                required
+              >
                 <Select
                   value={editBedStatus}
                   onChange={(e) => setEditBedStatus(e.target.value as BedStatus)}
+                  disabled={!canUpdateBedStatus}
                 >
                   {BED_STATUSES.map((st) => (
                     <option key={st} value={st}>
@@ -1108,12 +1155,20 @@ export function InventoryTab({ propertyId }: { propertyId: string }) {
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Field label="Rent override (₹/mo)" hint="Empty clears override">
+              <Field
+                label="Rent override (₹/mo)"
+                hint={
+                  !canSetupRoomsBeds
+                    ? "Owner / room setup only"
+                    : "Empty clears override"
+                }
+              >
                 <Input
                   type="number"
                   min={0}
                   value={editBedRent}
                   onChange={(e) => setEditBedRent(e.target.value)}
+                  disabled={!canSetupRoomsBeds}
                 />
               </Field>
               <Field
@@ -1129,6 +1184,7 @@ export function InventoryTab({ propertyId }: { propertyId: string }) {
                   type="date"
                   value={editBedAvailableFrom}
                   onChange={(e) => setEditBedAvailableFrom(e.target.value)}
+                  disabled={!canUpdateBedStatus}
                   required={needsAvailableFrom}
                 />
               </Field>

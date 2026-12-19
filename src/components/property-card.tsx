@@ -22,10 +22,14 @@ export function PropertyCard({
   property,
   href,
   showStatus = false,
+  roleLabel,
+  permissions,
 }: {
   property: Property;
   href: string;
   showStatus?: boolean;
+  roleLabel?: string | null;
+  permissions?: string[];
 }) {
   const statusMeta = propertyStatusMeta(property.status);
   const coverSrc = getDemoCoverForProperty(property.property_type);
@@ -90,6 +94,18 @@ export function PropertyCard({
           )}
 
           <div className="mt-3.5 flex flex-wrap items-center gap-1.5">
+            {roleLabel && (
+              <span
+                className={cn(
+                  "rounded-full px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide ring-1",
+                  roleLabel === "owner" || roleLabel === "admin"
+                    ? "bg-teal-50 text-teal-800 ring-teal-200"
+                    : "bg-indigo-50 text-indigo-700 ring-indigo-200"
+                )}
+              >
+                {roleLabel}
+              </span>
+            )}
             {property.food_included && (
               <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-medium text-amber-800 ring-1 ring-amber-200/70">
                 <Utensils className="h-3 w-3" />
@@ -102,18 +118,29 @@ export function PropertyCard({
                 Power
               </span>
             )}
-            {property.amenities?.slice(0, 2).map((item) => (
-              <span
-                key={item}
-                className="rounded-full bg-zinc-100 px-2.5 py-0.5 text-[11px] text-zinc-600"
-              >
-                {item}
-              </span>
-            ))}
-            {property.amenities && property.amenities.length > 2 && (
-              <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-[11px] font-medium text-zinc-500">
-                +{property.amenities.length - 2}
-              </span>
+            {roleLabel === "caretaker" && permissions && permissions.length > 0 ? (
+              <>
+                <span className="rounded-full bg-zinc-100 px-2.5 py-0.5 text-[11px] font-medium text-zinc-600">
+                  {permissions.length}{" "}
+                  {permissions.length === 1 ? "permission" : "permissions"}
+                </span>
+              </>
+            ) : (
+              <>
+                {property.amenities?.slice(0, 2).map((item) => (
+                  <span
+                    key={item}
+                    className="rounded-full bg-zinc-100 px-2.5 py-0.5 text-[11px] text-zinc-600"
+                  >
+                    {item}
+                  </span>
+                ))}
+                {property.amenities && property.amenities.length > 2 && (
+                  <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-[11px] font-medium text-zinc-500">
+                    +{property.amenities.length - 2}
+                  </span>
+                )}
+              </>
             )}
           </div>
         </div>

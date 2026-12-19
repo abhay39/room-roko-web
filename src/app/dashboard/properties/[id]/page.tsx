@@ -10,6 +10,7 @@ import {
   Layers,
   MapPin,
   Settings,
+  ShieldCheck,
   Trash2,
   Users,
 } from "lucide-react";
@@ -30,10 +31,16 @@ import { api, ApiError } from "@/lib/api";
 import {
   cn,
   genderLabel,
+  permissionLabel,
   propertyStatusMeta,
   propertyTypeLabel,
 } from "@/lib/format";
-import type { Property, SingleProperty, UpdatePropertyPayload } from "@/lib/types";
+import type {
+  ManagedProperty,
+  Property,
+  SingleProperty,
+  UpdatePropertyPayload,
+} from "@/lib/types";
 
 type TabKey = "inventory" | "staff" | "settings";
 
@@ -44,6 +51,10 @@ export default function PropertyWorkspacePage() {
   const toast = useToast();
 
   const [property, setProperty] = useState<SingleProperty | null>(null);
+  const [accessInfo, setAccessInfo] = useState<{
+    role: string;
+    permissions: string[];
+  } | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<TabKey>("inventory");
@@ -57,8 +68,20 @@ export default function PropertyWorkspacePage() {
     setLoading(true);
     setError(null);
     try {
-      const data = await api.getPropertyDetails(propertyId);
+      const [data, myList] = await Promise.all([
+        api.getPropertyDetails(propertyId),
+        api.listMyProperties().catch(() => [] as ManagedProperty[]),
+      ]);
       setProperty(data);
+      const matched = myList.find((p) => p.id === data.id);
+      if (matched) {
+        setAccessInfo({
+          role: matched.my_staff_role || "caretaker",
+          permissions: matched.my_permissions || [],
+        });
+      } else {
+        setAccessInfo(null);
+      }
     } catch (err) {
       setError(
         err instanceof ApiError ? err.message : "Could not load property."
@@ -154,8 +177,56 @@ export default function PropertyWorkspacePage() {
     );
   }
 
+  const fallbackAssignment = user.staff_assignments?.find(
+    (a) => a.property_id === property.id && a.is_active
+  );
+  const effectiveRole =
+    user.role === "admin"
+      ? "admin"
+      : accessInfo?.role ||
+        fallbackAssignment?.staff_role?.toLowerCase() ||
+        (user.email && property.owner?.email === user.email
+          ? "owner"
+          : user.role);
+  const effectivePermissions =
+    effectiveRole === "admin" || effectiveRole === "owner"
+      ? ["*"]
+      : accessInfo?.permissions || fallbackAssignment?.permissions || [];
+
+  const isOwnerOrAdmin =
+    effectiveRole === "admin" || effectiveRole === "owner";
+  const hasAssignedAccess =
+    isOwnerOrAdmin || Boolean(accessInfo) || Boolean(fallbackAssignment);
+
+  if (!hasAssignedAccess) {
+    return (
+      <div className="mx-auto max-w-md px-4 py-20 text-center">
+        <Card className="p-8">
+          <h1 className="text-base font-semibold text-zinc-900">
+            Not assigned to this property
+          </h1>
+          <p className="mt-1 text-xs leading-relaxed text-zinc-500">
+            You don&apos;t have active caretaker access for{" "}
+            <strong>{property.name}</strong>. Contact the owner to be added.
+          </p>
+          <div className="mt-5">
+            <Link href="/dashboard">
+              <Button variant="secondary" className="w-full">
+                Back to Dashboard
+              </Button>
+            </Link>
+          </div>
+        </Card>
+      </div>
+    );
+  }
+
+  const canEditProperty = isOwnerOrAdmin;
+  const canSetupRoomsBeds =
+    isOwnerOrAdmin || effectivePermissions.includes("room_bed_setup");
+  const canUpdateBedStatus =
+    isOwnerOrAdmin || effectivePermissions.includes("bed_status_update");
   const statusMeta = propertyStatusMeta(property.status);
-  const canEditProperty = user.role === "owner" || user.role === "admin";
   const propertyForForm: Property = {
     ...property,
     owner_user_id: user.id,
@@ -229,6 +300,30 @@ export default function PropertyWorkspacePage() {
         </code>
       </div>
 
+      {/* Caretaker Access Strip */}
+      {!isOwnerOrAdmin && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-indigo-200/80 bg-indigo-50/60 px-4 py-3">
+          <div className="flex items-center gap-2 text-xs font-semibold text-indigo-900">
+            <ShieldCheck className="h-4 w-4 text-indigo-600" />
+            Caretaker access on this property:
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {effectivePermissions.length > 0 ? (
+              effectivePermissions.map((perm) => (
+                <span
+                  key={perm}
+                  className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-medium text-indigo-800 ring-1 ring-indigo-200/80"
+                >
+                  {permissionLabel(perm)}
+                </span>
+              ))
+            ) : (
+              <span className="text-xs text-indigo-700">View only</span>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Tabs */}
       <div className="flex gap-1 overflow-x-auto border-b border-zinc-200">
         {tabs.map((item) => {
@@ -254,7 +349,14 @@ export default function PropertyWorkspacePage() {
 
       {/* Tab Body */}
       <div>
-        {tab === "inventory" && <InventoryTab propertyId={property.id} />}
+        {tab === "inventory" && (
+          <InventoryTab
+            propertyId={property.id}
+            canSetupRoomsBeds={canSetupRoomsBeds}
+            canUpdateBedStatus={canUpdateBedStatus}
+            canDeleteBed={isOwnerOrAdmin}
+          />
+        )}
         {tab === "staff" && <StaffTab propertyId={property.id} />}
         {tab === "settings" && canEditProperty && (
           <div className="space-y-6">
