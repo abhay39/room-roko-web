@@ -3,12 +3,16 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import {
+  ArrowRight,
+  BedDouble,
   Building2,
   ChevronLeft,
   ChevronRight,
+  MapPin,
   RotateCcw,
   Search,
   SlidersHorizontal,
+  Sparkles,
   Utensils,
   Zap,
 } from "lucide-react";
@@ -126,6 +130,12 @@ export default function ExplorePage() {
     setApplied({ ...draft });
   };
 
+  const applyQuick = (patch: Partial<FilterDraft>) => {
+    const next = { ...applied, ...patch };
+    setDraft(next);
+    setApplied(next);
+  };
+
   const handleReset = () => {
     setDraft(EMPTY_DRAFT);
     setApplied(EMPTY_DRAFT);
@@ -142,77 +152,104 @@ export default function ExplorePage() {
     applied.electricity_included;
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-      {/* Engaging Hero */}
-      <section className="relative mb-6 overflow-hidden rounded-3xl border border-teal-900/10 bg-gradient-to-br from-[#0b4f4a] via-[#0f6b63] to-[#134e4a] px-6 py-10 text-white shadow-xl shadow-teal-950/10 sm:px-10 sm:py-12">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-24 -right-24 h-80 w-80 rounded-full bg-emerald-300/20 blur-3xl"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -bottom-24 left-10 h-64 w-64 rounded-full bg-teal-300/15 blur-3xl"
-        />
+    <div className="mx-auto max-w-7xl px-4 pt-6 pb-10 sm:px-6 lg:px-8">
+      {/* Editorial Photographic Hero + Overlapping Pill Search */}
+      <section className="relative mb-10">
+        <div className="relative overflow-hidden rounded-[2rem] bg-zinc-950 shadow-2xl shadow-zinc-950/15">
+          {/* Background Photo */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/images/demo-exterior.jpg"
+            alt="Modern residential co-living building"
+            className="absolute inset-0 h-full w-full object-cover object-center opacity-55"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-gradient-to-r from-zinc-950/90 via-teal-950/70 to-zinc-950/45"
+          />
 
-        <div className="relative flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
-          <div className="max-w-2xl">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-medium text-emerald-100 backdrop-blur-sm ring-1 ring-white/25">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-300" />
-              Verified Live Listings
-            </span>
-            <h1 className="mt-3 text-3xl font-bold tracking-tight text-white sm:text-4xl">
-              Find a PG, hostel, or co-living space that feels like home.
-            </h1>
-            <p className="mt-2.5 max-w-xl text-sm leading-relaxed text-teal-50/90">
-              Explore weekly food menus, exact Google Map locations, transparent
-              rent policies, and real bed availability.
-            </p>
-          </div>
+          <div className="relative flex flex-col justify-between gap-8 px-6 pt-12 pb-20 sm:px-12 sm:pt-16 sm:pb-24 lg:flex-row lg:items-end">
+            <div className="max-w-2xl">
+              <span className="inline-flex items-center gap-2 rounded-full bg-white/12 px-3.5 py-1.5 text-xs font-medium text-emerald-200 backdrop-blur-md ring-1 ring-white/20">
+                <Sparkles className="h-3.5 w-3.5 text-emerald-300" />
+                Bed-level availability · Live from database
+              </span>
+              <h1 className="mt-4 text-4xl font-bold tracking-tight text-white sm:text-5xl lg:leading-[1.08]">
+                Find your next home,{" "}
+                <span className="text-emerald-300">bed by bed.</span>
+              </h1>
+              <p className="mt-3.5 max-w-xl text-sm leading-relaxed text-zinc-200/90 sm:text-base">
+                Browse verified PGs, hostels, and co-living residences with real
+                floor layouts, weekly food menus, and interactive Google Maps.
+              </p>
+            </div>
 
-          <div className="flex shrink-0 items-center gap-2.5">
-            {canManageProperties ? (
-              <Link href="/dashboard">
-                <Button className="bg-white text-teal-900 shadow-sm hover:bg-teal-50">
-                  Open Owner Dashboard
-                </Button>
-              </Link>
-            ) : (
-              <Link href="/auth?mode=register">
-                <Button className="bg-white text-teal-900 shadow-sm hover:bg-teal-50">
-                  List your property
-                </Button>
-              </Link>
-            )}
+            <div className="flex shrink-0 items-center gap-3">
+              {canManageProperties ? (
+                <Link href="/dashboard">
+                  <Button variant="light" size="lg" className="rounded-full px-6 font-semibold">
+                    Owner Dashboard
+                    <ArrowRight className="h-4 w-4" />
+                  </Button>
+                </Link>
+              ) : (
+                <Link href="/auth?mode=register">
+                  <Button variant="light" size="lg" className="rounded-full px-6 font-semibold">
+                    List your property
+                    <ArrowRight className="h-4 w-4" />
+                  </Button>
+                </Link>
+              )}
+            </div>
           </div>
         </div>
-      </section>
 
-      {/* Filter Bar */}
-      <Card className="mb-8 rounded-2xl border-zinc-200/90 p-4 shadow-sm shadow-zinc-900/[0.03] sm:p-5">
-        <form onSubmit={handleApply} className="space-y-4">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-12">
-            <div className="relative lg:col-span-3">
-              <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-zinc-400" />
-              <Input
-                placeholder="City (e.g. Bengaluru)"
-                className="pl-9"
-                value={draft.city}
-                onChange={(e) => setDraft({ ...draft, city: e.target.value })}
-              />
-            </div>
+        {/* Floating Segmented Search Bar */}
+        <form
+          onSubmit={handleApply}
+          className="relative z-10 mx-3 -mt-10 rounded-2xl border border-zinc-200/80 bg-white/95 p-2 shadow-xl shadow-zinc-950/10 backdrop-blur-xl sm:mx-8 lg:mx-10 lg:rounded-full"
+        >
+          <div className="grid grid-cols-1 items-center gap-1 lg:grid-cols-[1.2fr_1.2fr_0.9fr_0.9fr_auto]">
+            <label className="flex items-center gap-2.5 rounded-full px-4 py-2.5 transition-colors hover:bg-zinc-50 lg:border-r lg:border-zinc-100">
+              <Search className="h-4 w-4 shrink-0 text-teal-700" />
+              <div className="min-w-0 flex-1">
+                <span className="block text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
+                  City
+                </span>
+                <input
+                  type="text"
+                  placeholder="Kolkata, Bengaluru..."
+                  className="w-full bg-transparent text-sm font-medium text-zinc-900 placeholder:font-normal placeholder:text-zinc-400 focus:outline-none"
+                  value={draft.city}
+                  onChange={(e) => setDraft({ ...draft, city: e.target.value })}
+                />
+              </div>
+            </label>
 
-            <div className="lg:col-span-3">
-              <Input
-                placeholder="Locality (e.g. Koramangala)"
-                value={draft.locality}
-                onChange={(e) =>
-                  setDraft({ ...draft, locality: e.target.value })
-                }
-              />
-            </div>
+            <label className="flex items-center gap-2.5 rounded-full px-4 py-2.5 transition-colors hover:bg-zinc-50 lg:border-r lg:border-zinc-100">
+              <MapPin className="h-4 w-4 shrink-0 text-teal-700" />
+              <div className="min-w-0 flex-1">
+                <span className="block text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
+                  Locality
+                </span>
+                <input
+                  type="text"
+                  placeholder="Salt Lake, Koramangala..."
+                  className="w-full bg-transparent text-sm font-medium text-zinc-900 placeholder:font-normal placeholder:text-zinc-400 focus:outline-none"
+                  value={draft.locality}
+                  onChange={(e) =>
+                    setDraft({ ...draft, locality: e.target.value })
+                  }
+                />
+              </div>
+            </label>
 
-            <div className="lg:col-span-2">
-              <Select
+            <label className="block rounded-full px-4 py-2.5 transition-colors hover:bg-zinc-50 lg:border-r lg:border-zinc-100">
+              <span className="block text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
+                Stay type
+              </span>
+              <select
+                className="w-full cursor-pointer bg-transparent text-sm font-medium text-zinc-900 focus:outline-none"
                 value={draft.property_type}
                 onChange={(e) =>
                   setDraft({
@@ -221,15 +258,19 @@ export default function ExplorePage() {
                   })
                 }
               >
-                <option value="">All types</option>
+                <option value="">All stays</option>
                 <option value="pg">PG</option>
                 <option value="hostel">Hostel</option>
                 <option value="co_living">Co-living</option>
-              </Select>
-            </div>
+              </select>
+            </label>
 
-            <div className="lg:col-span-2">
-              <Select
+            <label className="block rounded-full px-4 py-2.5 transition-colors hover:bg-zinc-50">
+              <span className="block text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
+                Resident
+              </span>
+              <select
+                className="w-full cursor-pointer bg-transparent text-sm font-medium text-zinc-900 focus:outline-none"
                 value={draft.gender_type}
                 onChange={(e) =>
                   setDraft({
@@ -242,29 +283,36 @@ export default function ExplorePage() {
                 <option value="male">Men only</option>
                 <option value="female">Women only</option>
                 <option value="both">Unisex</option>
-              </Select>
-            </div>
+              </select>
+            </label>
 
-            <div className="flex gap-2 lg:col-span-2">
-              <Button type="submit" className="flex-1">
-                Search
-              </Button>
-              <Button
+            <div className="flex items-center gap-1.5 p-1">
+              <button
                 type="button"
-                variant="secondary"
                 onClick={() => setShowAdvanced((v) => !v)}
                 aria-label="More filters"
+                title="Budget & utility filters"
                 className={cn(
-                  showAdvanced && "border-teal-300 bg-teal-50 text-teal-800"
+                  "flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border transition-colors",
+                  showAdvanced
+                    ? "border-teal-300 bg-teal-50 text-teal-800"
+                    : "border-zinc-200 bg-zinc-50 text-zinc-600 hover:bg-zinc-100"
                 )}
               >
                 <SlidersHorizontal className="h-4 w-4" />
+              </button>
+              <Button
+                type="submit"
+                size="lg"
+                className="flex-1 rounded-full px-7 font-semibold lg:flex-none"
+              >
+                Search
               </Button>
             </div>
           </div>
 
           {showAdvanced && (
-            <div className="grid grid-cols-1 items-center gap-3 border-t border-zinc-100 pt-4 sm:grid-cols-2 lg:grid-cols-12">
+            <div className="mt-2 grid grid-cols-1 items-center gap-3 rounded-2xl border border-zinc-100 bg-zinc-50/90 p-3.5 sm:grid-cols-2 lg:grid-cols-12">
               <div className="lg:col-span-2">
                 <Input
                   type="number"
@@ -296,9 +344,9 @@ export default function ExplorePage() {
                     setDraft({ ...draft, food_included: !draft.food_included })
                   }
                   className={cn(
-                    "inline-flex h-9.5 cursor-pointer items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-colors",
+                    "inline-flex h-9.5 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium transition-colors",
                     draft.food_included
-                      ? "border-emerald-300 bg-emerald-50 text-emerald-800"
+                      ? "border-amber-300 bg-amber-50 text-amber-900"
                       : "border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50"
                   )}
                 >
@@ -314,7 +362,7 @@ export default function ExplorePage() {
                     })
                   }
                   className={cn(
-                    "inline-flex h-9.5 cursor-pointer items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-colors",
+                    "inline-flex h-9.5 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium transition-colors",
                     draft.electricity_included
                       ? "border-sky-300 bg-sky-50 text-sky-800"
                       : "border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50"
@@ -354,26 +402,100 @@ export default function ExplorePage() {
             </div>
           )}
         </form>
-      </Card>
+      </section>
 
-      {/* Results Header */}
-      <div className="mb-4 flex items-center justify-between text-xs text-zinc-500">
-        <span>
-          {loading
-            ? "Loading listings..."
-            : `Showing ${properties.length} live ${
-                properties.length === 1 ? "property" : "properties"
-              }`}
-        </span>
-        {hasActiveFilters && !showAdvanced && (
-          <button
-            type="button"
-            onClick={handleReset}
-            className="cursor-pointer font-medium text-teal-700 hover:underline"
-          >
-            Clear filters
-          </button>
-        )}
+      {/* Quick 1-Click Filter Chips */}
+      <div className="mb-7 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center gap-2">
+          {[
+            {
+              label: "All stays",
+              active: !applied.property_type && !applied.food_included && !applied.electricity_included,
+              onClick: () =>
+                applyQuick({
+                  property_type: "",
+                  food_included: false,
+                  electricity_included: false,
+                }),
+            },
+            {
+              label: "PG",
+              active: applied.property_type === "pg",
+              onClick: () =>
+                applyQuick({
+                  property_type: applied.property_type === "pg" ? "" : "pg",
+                }),
+            },
+            {
+              label: "Co-living",
+              active: applied.property_type === "co_living",
+              onClick: () =>
+                applyQuick({
+                  property_type:
+                    applied.property_type === "co_living" ? "" : "co_living",
+                }),
+            },
+            {
+              label: "Hostel",
+              active: applied.property_type === "hostel",
+              onClick: () =>
+                applyQuick({
+                  property_type:
+                    applied.property_type === "hostel" ? "" : "hostel",
+                }),
+            },
+            {
+              label: "Food included",
+              active: applied.food_included,
+              onClick: () =>
+                applyQuick({ food_included: !applied.food_included }),
+              icon: <Utensils className="h-3 w-3" />,
+            },
+            {
+              label: "Power included",
+              active: applied.electricity_included,
+              onClick: () =>
+                applyQuick({
+                  electricity_included: !applied.electricity_included,
+                }),
+              icon: <Zap className="h-3 w-3" />,
+            },
+          ].map((chip) => (
+            <button
+              key={chip.label}
+              type="button"
+              onClick={chip.onClick}
+              className={cn(
+                "inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all",
+                chip.active
+                  ? "bg-zinc-950 text-white shadow-sm"
+                  : "border border-zinc-200/90 bg-white text-zinc-700 hover:border-zinc-300 hover:bg-zinc-50"
+              )}
+            >
+              {chip.icon}
+              {chip.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex items-center gap-3 text-xs text-zinc-500">
+          <span className="tabular-nums font-medium">
+            {loading
+              ? "Loading..."
+              : `${properties.length} live ${
+                  properties.length === 1 ? "stay" : "stays"
+                }`}
+          </span>
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={handleReset}
+              className="cursor-pointer font-semibold text-teal-700 hover:underline"
+            >
+              Clear all
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Results Grid */}
@@ -389,19 +511,17 @@ export default function ExplorePage() {
           }
         />
       ) : loading ? (
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 6 }).map((_, idx) => (
-            <Card key={idx} className="space-y-4 p-5">
-              <div className="flex gap-2">
-                <Skeleton className="h-5 w-14 rounded-full" />
-                <Skeleton className="h-5 w-16 rounded-full" />
-              </div>
-              <Skeleton className="h-5 w-2/3" />
-              <Skeleton className="h-3.5 w-1/2" />
-              <Skeleton className="h-10 w-full" />
-              <div className="flex justify-between pt-2">
-                <Skeleton className="h-6 w-24" />
-                <Skeleton className="h-6 w-20 rounded-full" />
+            <Card key={idx} className="overflow-hidden rounded-2xl">
+              <Skeleton className="h-44 w-full rounded-none" />
+              <div className="space-y-3 p-5">
+                <Skeleton className="h-5 w-2/3" />
+                <Skeleton className="h-3.5 w-full" />
+                <div className="flex justify-between pt-3">
+                  <Skeleton className="h-6 w-24" />
+                  <Skeleton className="h-6 w-20 rounded-full" />
+                </div>
               </div>
             </Card>
           ))}
@@ -431,7 +551,7 @@ export default function ExplorePage() {
         />
       ) : (
         <>
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {properties.map((property) => (
               <PropertyCard
                 key={property.id}
@@ -443,7 +563,7 @@ export default function ExplorePage() {
 
           {/* Cursor Pagination */}
           {(pageInfo.has_prev || pageInfo.has_next) && (
-            <div className="mt-8 flex items-center justify-between border-t border-zinc-200 pt-5">
+            <div className="mt-10 flex items-center justify-between border-t border-zinc-200/80 pt-6">
               <Button
                 variant="secondary"
                 size="sm"
@@ -456,7 +576,10 @@ export default function ExplorePage() {
                 <ChevronLeft className="h-4 w-4" />
                 Previous
               </Button>
-              <span className="text-xs text-zinc-500">Cursor pagination</span>
+              <span className="inline-flex items-center gap-1.5 text-xs text-zinc-500">
+                <BedDouble className="h-3.5 w-3.5 text-teal-600" />
+                Live catalog
+              </span>
               <Button
                 variant="secondary"
                 size="sm"
@@ -473,6 +596,42 @@ export default function ExplorePage() {
           )}
         </>
       )}
+
+      {/* Clean Value Strip */}
+      <section className="mt-16 grid grid-cols-1 gap-4 border-t border-zinc-200/80 pt-10 sm:grid-cols-3">
+        {[
+          {
+            icon: <BedDouble className="h-5 w-5 text-teal-700" />,
+            title: "Bed-level transparency",
+            desc: "Inspect every floor, room sharing type, AC option, and individual bed status straight from the database.",
+          },
+          {
+            icon: <Utensils className="h-5 w-5 text-amber-600" />,
+            title: "Weekly meal menus",
+            desc: "Preview structured breakfast, lunch, and dinner plans day by day before scheduling a visit.",
+          },
+          {
+            icon: <MapPin className="h-5 w-5 text-emerald-700" />,
+            title: "Verified map pins",
+            desc: "Check exact neighborhood coordinates inside Google Maps with one-tap directions.",
+          },
+        ].map((item) => (
+          <div
+            key={item.title}
+            className="rounded-2xl border border-zinc-200/70 bg-white p-5 shadow-xs"
+          >
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-zinc-50 ring-1 ring-zinc-200/70">
+              {item.icon}
+            </span>
+            <h3 className="mt-3.5 text-sm font-semibold text-zinc-950">
+              {item.title}
+            </h3>
+            <p className="mt-1 text-xs leading-relaxed text-zinc-500">
+              {item.desc}
+            </p>
+          </div>
+        ))}
+      </section>
     </div>
   );
 }

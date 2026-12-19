@@ -11,7 +11,7 @@ import {
 import { Loader2, X } from "lucide-react";
 import { cn } from "@/lib/format";
 
-type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
+type ButtonVariant = "primary" | "secondary" | "light" | "ghost" | "danger";
 type ButtonSize = "sm" | "md" | "lg";
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -35,16 +35,18 @@ export function Button({
       type={type}
       disabled={disabled || loading}
       className={cn(
-        "inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600/30 disabled:cursor-not-allowed disabled:opacity-55",
+        "inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600/30 disabled:cursor-not-allowed disabled:opacity-55 active:scale-[0.99]",
         variant === "primary" &&
-          "bg-teal-700 text-white shadow-xs hover:bg-teal-800",
+          "bg-teal-700 text-white shadow-sm shadow-teal-900/15 hover:bg-teal-800",
         variant === "secondary" &&
-          "border border-zinc-200 bg-white text-zinc-800 shadow-xs hover:bg-zinc-50 hover:border-zinc-300",
-        variant === "ghost" && "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900",
+          "border border-zinc-200 bg-white text-zinc-800 shadow-xs hover:border-zinc-300 hover:bg-zinc-50",
+        variant === "light" &&
+          "bg-white text-zinc-950 shadow-md shadow-black/15 hover:bg-zinc-100",
+        variant === "ghost" && "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-950",
         variant === "danger" &&
-          "bg-rose-600 text-white shadow-xs hover:bg-rose-700",
-        size === "sm" && "h-8 px-3 text-xs",
-        size === "md" && "h-9.5 px-4 text-sm",
+          "bg-rose-600 text-white shadow-sm hover:bg-rose-700",
+        size === "sm" && "h-8.5 px-3 text-xs",
+        size === "md" && "h-10 px-4 text-sm",
         size === "lg" && "h-11 px-5 text-sm",
         className
       )}

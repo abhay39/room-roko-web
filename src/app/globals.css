@@ -1,11 +1,11 @@
 @import "tailwindcss";
 
 :root {
-  --background: #fafafa;
+  --background: #f8f8f7;
   --surface: #ffffff;
   --foreground: #09090b;
   --muted: #71717a;
-  --border: #e4e4e7;
+  --border: #e7e7e4;
   --accent: #0f766e;
   --accent-hover: #115e59;
   --accent-soft: #f0fdfa;
@@ -24,11 +24,21 @@
   --font-mono: var(--font-geist-mono);
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
 html,
 body {
   background-color: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background-color: #ccfbf1;
+  color: #134e4a;
 }
 
 * {

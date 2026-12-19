@@ -56,31 +56,31 @@ export function Navbar() {
   ];
 
   return (
-    <header className="sticky top-0 z-40 border-b border-zinc-200/80 bg-white/90 backdrop-blur-md">
+    <header className="sticky top-0 z-40 border-b border-zinc-200/70 bg-white/80 backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <div className="flex items-center gap-8">
           <Link
             href="/"
-            className="flex items-center gap-2.5 text-zinc-900 transition-opacity hover:opacity-85"
+            className="group flex items-center gap-2.5 text-zinc-950"
           >
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-teal-700 text-white shadow-xs">
+            <span className="flex h-8.5 w-8.5 items-center justify-center rounded-xl bg-gradient-to-br from-teal-600 to-emerald-700 text-white shadow-sm shadow-teal-900/20 transition-transform group-hover:scale-105">
               <Building2 className="h-4.5 w-4.5" />
             </span>
-            <span className="text-[15px] font-semibold tracking-tight">
-              RoomRoko
+            <span className="text-[16px] font-bold tracking-tight">
+              Room<span className="text-teal-700">Roko</span>
             </span>
           </Link>
 
-          <nav className="hidden items-center gap-1 md:flex">
+          <nav className="hidden items-center gap-1 rounded-full bg-zinc-100/80 p-1 md:flex">
             {navLinks.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
                 className={cn(
-                  "rounded-lg px-3 py-1.5 text-sm font-medium transition-colors",
+                  "rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all",
                   link.active
-                    ? "bg-zinc-100 text-zinc-900"
-                    : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
+                    ? "bg-white text-zinc-950 shadow-xs"
+                    : "text-zinc-600 hover:text-zinc-950"
                 )}
               >
                 {link.label}
