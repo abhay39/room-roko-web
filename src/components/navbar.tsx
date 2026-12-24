@@ -29,11 +29,11 @@ export function Navbar() {
       }
     };
     check();
-    const timer = window.setInterval(check, 30000);
-    return () => {
-      active = false;
-      window.clearInterval(timer);
-    };
+    // const timer = window.setInterval(check, 30000);
+    // return () => {
+    //   active = false;
+    //   window.clearInterval(timer);
+    // };
   }, []);
 
   const handleLogout = () => {
@@ -44,6 +44,15 @@ export function Navbar() {
 
   const navLinks = [
     { href: "/", label: "Explore", active: pathname === "/" || pathname.startsWith("/properties/") },
+    ...(user
+      ? [
+          {
+            href: "/bookings",
+            label: "My Locks",
+            active: pathname.startsWith("/bookings"),
+          },
+        ]
+      : []),
     ...(canManageProperties
       ? [
           {

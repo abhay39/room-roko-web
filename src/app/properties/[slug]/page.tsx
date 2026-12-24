@@ -50,7 +50,7 @@ import {
   propertyStatusMeta,
   propertyTypeLabel,
 } from "@/lib/format";
-import type { SingleProperty } from "@/lib/types";
+import type { BedLock, LockPolicy, SingleProperty } from "@/lib/types";
 
 function amenityIcon(name: string) {
   const k = name.toLowerCase();
@@ -95,6 +95,8 @@ export default function PropertyDetailPage() {
   const router = useRouter();
   const { user } = useAuth();
   const [property, setProperty] = useState<SingleProperty | null>(null);
+  const [lockPolicy, setLockPolicy] = useState<LockPolicy | null>(null);
+  const [lockedBedIds, setLockedBedIds] = useState<Set<string>>(() => new Set());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [bookingSelection, setBookingSelection] =
@@ -115,6 +117,20 @@ export default function PropertyDetailPage() {
         // Canonicalize UUID URLs to the clean slug URL
         if (data.slug && routeRef !== data.slug) {
           router.replace(`/properties/${data.slug}`, { scroll: false });
+        }
+        // Load effective lock policy from DB
+        try {
+          const policy = data.lock_policy_id
+            ? await api.getLockPolicy(data.lock_policy_id)
+            : await api.getDefaultLockPolicy();
+          if (active) setLockPolicy(policy);
+        } catch {
+          try {
+            const def = await api.getDefaultLockPolicy();
+            if (active) setLockPolicy(def);
+          } catch {
+            // Optional policy preview
+          }
         }
       } catch (err) {
         if (active) {
@@ -274,7 +290,7 @@ export default function PropertyDetailPage() {
             className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-teal-700 px-6 text-sm font-semibold text-white shadow-sm shadow-teal-900/15 transition-colors hover:bg-teal-800"
           >
             <Lock className="h-4 w-4" />
-            Book a Bed · ₹500
+            Book a Bed · {paiseToInr(lockPolicy?.token_amount_paise ?? 50000)}
           </a>
           {property.owner?.email && (
             <a
@@ -378,6 +394,8 @@ export default function PropertyDetailPage() {
           <PropertyInventoryExplorer
             propertyName={property.name}
             floors={property.floors ?? []}
+            lockPolicy={lockPolicy}
+            lockedBedIds={lockedBedIds}
             onBookBed={(selection) => setBookingSelection(selection)}
           />
 
@@ -470,7 +488,11 @@ export default function PropertyDetailPage() {
             </div>
             <p className="mt-2.5 text-xs leading-relaxed text-zinc-600">
               Select any available bed from the floor grid to hold it with a
-              refundable ₹500 token.
+              refundable {paiseToInr(lockPolicy?.token_amount_paise ?? 50000)}{" "}
+              token
+              {lockPolicy
+                ? ` (${lockPolicy.hold_hours_near}h near / ${lockPolicy.hold_hours_far}h far).`
+                : "."}
             </p>
             <a
               href="#rooms-and-beds"
@@ -567,8 +589,8 @@ export default function PropertyDetailPage() {
                   <Lock className="h-3 w-3" />
                   Lock policy
                 </dt>
-                <dd className="font-semibold capitalize text-zinc-800">
-                  {property.lock_policy_id}
+                <dd className="font-semibold text-zinc-800">
+                  {lockPolicy ? lockPolicy.name : "Standard Default"}
                 </dd>
               </div>
               <div className="flex items-center justify-between">
@@ -617,8 +639,17 @@ export default function PropertyDetailPage() {
         open={Boolean(bookingSelection)}
         onClose={() => setBookingSelection(null)}
         propertyName={property.name}
+        propertySlug={property.slug || property.id}
         selection={bookingSelection}
+        lockPolicy={lockPolicy}
         ownerEmail={property.owner?.email}
+        onLocked={(lock: BedLock) => {
+          setLockedBedIds((prev) => {
+            const next = new Set(prev);
+            next.add(lock.bed_id);
+            return next;
+          });
+        }}
       />
     </div>
   );

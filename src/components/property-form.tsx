@@ -1,11 +1,12 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Button, Field, Input, Select, Textarea, ToggleSwitch } from "./ui";
-import { ApiError } from "@/lib/api";
-import { paiseToRupeesInput, rupeesToPaise } from "@/lib/format";
+import { api, ApiError } from "@/lib/api";
+import { paiseToInr, paiseToRupeesInput, rupeesToPaise } from "@/lib/format";
 import type {
   BillingMode,
+  LockPolicy,
   Property,
   PropertyBasePayload,
   PropertyGender,
@@ -95,8 +96,24 @@ export function PropertyForm({
     initial?.charge_notice_shortfall ?? true
   );
   const [lockPolicyId, setLockPolicyId] = useState(
-    initial?.lock_policy_id || "manual"
+    initial?.lock_policy_id || ""
   );
+  const [lockPolicies, setLockPolicies] = useState<LockPolicy[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    api
+      .listLockPolicies()
+      .then((list) => {
+        if (active) setLockPolicies(list);
+      })
+      .catch(() => {
+        // Optional dropdown enrichment
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
   const [payoutRef, setPayoutRef] = useState(
     initial?.payout_account_reference || ""
   );
@@ -159,7 +176,7 @@ export function PropertyForm({
           electricity_included: electricityIncluded,
           notice_period_days: Number(noticePeriodDays) || 0,
           charge_notice_shortfall: chargeNoticeShortfall,
-          lock_policy_id: lockPolicyId.trim() || "manual",
+          lock_policy_id: lockPolicyId.trim() || null,
           payout_account_reference: payoutRef.trim() || null,
           min_rent_paisa: rupeesToPaise(minRentRupees || 0),
           available_beds_count: Number(availableBeds) || 0,
@@ -181,6 +198,7 @@ export function PropertyForm({
           electricity_included: electricityIncluded,
           notice_period_days: Number(noticePeriodDays) || 0,
           charge_notice_shortfall: chargeNoticeShortfall,
+          lock_policy_id: lockPolicyId.trim() || null,
           payout_account_reference: payoutRef.trim() || null,
           min_rent_paisa: rupeesToPaise(minRentRupees || 0),
           available_beds_count: Number(availableBeds) || 0,
@@ -471,15 +489,24 @@ export function PropertyForm({
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          {mode === "create" && (
-            <Field label="Lock policy ID">
-              <Input
-                placeholder="manual"
-                value={lockPolicyId}
-                onChange={(e) => setLockPolicyId(e.target.value)}
-              />
-            </Field>
-          )}
+          <Field
+            label="Lock policy"
+            hint="Controls token amount, hold hours & payment TTL"
+          >
+            <Select
+              value={lockPolicyId}
+              onChange={(e) => setLockPolicyId(e.target.value)}
+            >
+              <option value="">Use default policy</option>
+              {lockPolicies.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name} ({paiseToInr(p.token_amount_paise)} ·{" "}
+                  {p.hold_hours_near}h/{p.hold_hours_far}h)
+                  {p.is_default ? " — Default" : ""}
+                </option>
+              ))}
+            </Select>
+          </Field>
           <Field label="Payout account ref (optional)">
             <Input
               placeholder="acc_razorpay_..."

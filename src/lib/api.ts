@@ -1,11 +1,16 @@
 import type {
   AddStaffPayload,
   Bed,
+  BedLock,
+  BedLockHistoryItem,
+  BedLockStatus,
   BedStatus,
+  CreateBedLockPayload,
   CreateBedPayload,
   CreateRoomPayload,
   CursorPage,
   HealthResponse,
+  LockPolicy,
   LoginPayload,
   LoginResponse,
   ManagedProperty,
@@ -23,6 +28,7 @@ import type {
   UpdateRoomPayload,
   UpdateStaffPayload,
   User,
+  WithdrawalQuota,
 } from "./types";
 
 const API_VERSION = process.env.NEXT_PUBLIC_API_VERSION || "v1";
@@ -427,4 +433,32 @@ export const api = {
       `/property_staff/${propertyId}/staff/${staffUserId}`,
       { method: "DELETE", auth: true }
     ),
+
+  // Lock Policies
+  listLockPolicies: () => request<LockPolicy[]>("/lock-policies"),
+
+  getDefaultLockPolicy: () => request<LockPolicy>("/lock-policies/default"),
+
+  getLockPolicy: (policyId: string) =>
+    request<LockPolicy>(`/lock-policies/${encodeURIComponent(policyId)}`),
+
+  // Bed Lock
+  createBedLock: (payload: CreateBedLockPayload) =>
+    request<BedLock>("/bed_lock/bed-lock", {
+      method: "POST",
+      body: payload,
+      auth: true,
+    }),
+
+  getBedLockHistory: (status?: BedLockStatus) => {
+    const qs = status ? `?status=${encodeURIComponent(status)}` : "";
+    return request<BedLockHistoryItem[]>(`/bed_lock/bed-lock-history${qs}`, {
+      auth: true,
+    });
+  },
+
+  getWithdrawalQuota: () =>
+    request<WithdrawalQuota>("/bed_lock/me/withdrawal-quota", {
+      auth: true,
+    }),
 };

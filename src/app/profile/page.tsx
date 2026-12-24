@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -31,9 +31,16 @@ import {
   Skeleton,
   ToggleSwitch,
 } from "@/components/ui";
+import { WithdrawalQuotaCard } from "@/components/withdrawal-quota-card";
 import { api, ApiError } from "@/lib/api";
 import { cn, formatDate, formatDateTime } from "@/lib/format";
-import type { KycStatus, User, UserRole, UserStatus } from "@/lib/types";
+import type {
+  KycStatus,
+  User,
+  UserRole,
+  UserStatus,
+  WithdrawalQuota,
+} from "@/lib/types";
 
 function kycMeta(status: string): { label: string; className: string } {
   switch (status) {
@@ -151,6 +158,26 @@ function ProfileContent({
   const [copiedId, setCopiedId] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [quota, setQuota] = useState<WithdrawalQuota | null>(null);
+  const [quotaLoading, setQuotaLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    api
+      .getWithdrawalQuota()
+      .then((q) => {
+        if (active) setQuota(q);
+      })
+      .catch(() => {
+        // Optional quota summary
+      })
+      .finally(() => {
+        if (active) setQuotaLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const isDirty =
     fullName.trim() !== (user.full_name || "").trim() ||
@@ -389,6 +416,9 @@ function ProfileContent({
               </div>
             </div>
           </div>
+
+          {/* Monthly Withdrawal Quota */}
+          <WithdrawalQuotaCard quota={quota} loading={quotaLoading} />
 
           {/* Assigned Properties Quick List */}
           {user.staff_assignments && user.staff_assignments.length > 0 && (

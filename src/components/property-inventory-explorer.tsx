@@ -1,17 +1,29 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import {
+  AlertCircle,
   Bath,
   BedDouble,
   Calendar,
+  Check,
+  CheckCircle2,
+  Clock,
+  Copy,
   DoorOpen,
   Layers,
+  LocateFixed,
   Lock,
+  LogIn,
   ShieldCheck,
   Snowflake,
 } from "lucide-react";
+import { useAuth } from "./auth-provider";
+import { useToast } from "./toast-provider";
 import { Badge, Button, Modal } from "./ui";
+import { WithdrawalQuotaCard } from "./withdrawal-quota-card";
+import { api, ApiError } from "@/lib/api";
 import {
   bedStatusMeta,
   cn,
@@ -19,9 +31,12 @@ import {
   sharingLabel,
 } from "@/lib/format";
 import type {
+  BedLock,
+  LockPolicy,
   PropertyBedSummary,
   PropertyFloorDetail,
   PropertyRoomDetail,
+  WithdrawalQuota,
 } from "@/lib/types";
 
 export interface SelectedBedContext {
@@ -33,16 +48,22 @@ export interface SelectedBedContext {
 export function PropertyInventoryExplorer({
   propertyName,
   floors,
+  lockPolicy,
+  lockedBedIds,
   onBookBed,
 }: {
   propertyName: string;
   floors: PropertyFloorDetail[];
+  lockPolicy?: LockPolicy | null;
+  lockedBedIds?: Set<string>;
   onBookBed: (selection: SelectedBedContext) => void;
 }) {
   const [selectedFloorId, setSelectedFloorId] = useState<string>(
     floors[0]?.id ?? ""
   );
   const [onlyAvailable, setOnlyAvailable] = useState(false);
+
+  const tokenLabel = paiseToInr(lockPolicy?.token_amount_paise ?? 50000);
 
   const stats = useMemo(() => {
     let totalRooms = 0;
@@ -56,11 +77,20 @@ export function PropertyInventoryExplorer({
       for (const room of floor.rooms) {
         totalBeds += room.beds.length;
         for (const bed of room.beds) {
-          if (bed.status === "AVAILABLE") availableBeds++;
-          else if (bed.status === "OCCUPIED") occupiedBeds++;
-          else if (bed.status === "ON_NOTICE" || bed.status === "ON_NOTICE_LOCKED")
+          if (lockedBedIds?.has(bed.id)) {
+            lockedBeds++;
+          } else if (bed.status === "AVAILABLE") {
+            availableBeds++;
+          } else if (bed.status === "OCCUPIED") {
+            occupiedBeds++;
+          } else if (
+            bed.status === "ON_NOTICE" ||
+            bed.status === "ON_NOTICE_LOCKED"
+          ) {
             noticeBeds++;
-          else if (bed.status === "LOCKED") lockedBeds++;
+          } else if (bed.status === "LOCKED") {
+            lockedBeds++;
+          }
         }
       }
     }
@@ -73,7 +103,7 @@ export function PropertyInventoryExplorer({
       noticeBeds,
       lockedBeds,
     };
-  }, [floors]);
+  }, [floors, lockedBedIds]);
 
   const activeFloor =
     floors.find((f) => f.id === selectedFloorId) || floors[0] || null;
@@ -83,10 +113,12 @@ export function PropertyInventoryExplorer({
     if (!onlyAvailable) return activeFloor.rooms;
     return activeFloor.rooms.filter((room) =>
       room.beds.some(
-        (b) => b.status === "AVAILABLE" || b.status === "ON_NOTICE"
+        (b) =>
+          !lockedBedIds?.has(b.id) &&
+          (b.status === "AVAILABLE" || b.status === "ON_NOTICE")
       )
     );
-  }, [activeFloor, onlyAvailable]);
+  }, [activeFloor, onlyAvailable, lockedBedIds]);
 
   return (
     <div
@@ -172,7 +204,10 @@ export function PropertyInventoryExplorer({
               const active = activeFloor?.id === floor.id;
               const floorAvail = floor.rooms.reduce(
                 (acc, r) =>
-                  acc + r.beds.filter((b) => b.status === "AVAILABLE").length,
+                  acc +
+                  r.beds.filter(
+                    (b) => !lockedBedIds?.has(b.id) && b.status === "AVAILABLE"
+                  ).length,
                 0
               );
               return (
@@ -278,11 +313,15 @@ export function PropertyInventoryExplorer({
                   ) : (
                     <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3">
                       {room.beds.map((bed) => {
-                        const meta = bedStatusMeta(bed.status);
+                        const justLocked = Boolean(lockedBedIds?.has(bed.id));
+                        const displayStatus = justLocked ? "LOCKED" : bed.status;
+                        const meta = bedStatusMeta(displayStatus);
                         const effectiveRent =
                           bed.rent_override_paise ?? room.base_rent_paisa;
-                        const canBook = bed.status === "AVAILABLE";
-                        const canPrebook = bed.status === "ON_NOTICE";
+                        const canBook =
+                          !justLocked && bed.status === "AVAILABLE";
+                        const canPrebook =
+                          !justLocked && bed.status === "ON_NOTICE";
 
                         return (
                           <div
@@ -291,6 +330,8 @@ export function PropertyInventoryExplorer({
                               "flex flex-col justify-between rounded-xl border bg-white p-3.5 transition-all",
                               canBook
                                 ? "border-emerald-200/90 shadow-xs hover:border-emerald-300 hover:shadow-md hover:shadow-emerald-900/5"
+                                : justLocked
+                                ? "border-amber-300 bg-amber-50/40 shadow-xs"
                                 : canPrebook
                                 ? "border-orange-200/90 shadow-xs hover:border-orange-300"
                                 : "border-zinc-200/80 opacity-90"
@@ -298,7 +339,12 @@ export function PropertyInventoryExplorer({
                           >
                             <div className="flex items-start justify-between gap-2">
                               <div className="flex items-center gap-2.5">
-                                <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-zinc-950 text-sm font-bold text-white">
+                                <span
+                                  className={cn(
+                                    "flex h-9 w-9 items-center justify-center rounded-lg text-sm font-bold text-white",
+                                    justLocked ? "bg-amber-600" : "bg-zinc-950"
+                                  )}
+                                >
                                   {bed.bed_code}
                                 </span>
                                 <div>
@@ -309,7 +355,7 @@ export function PropertyInventoryExplorer({
                                         meta.dotClass
                                       )}
                                     />
-                                    {meta.label}
+                                    {justLocked ? "Locked by you" : meta.label}
                                   </Badge>
                                   <p className="mt-1 tabular-nums text-xs font-bold text-zinc-900">
                                     {paiseToInr(effectiveRent)}
@@ -328,7 +374,7 @@ export function PropertyInventoryExplorer({
                               </p>
                             )}
 
-                            <div className="mt-3 pt-2.5 border-t border-zinc-100">
+                            <div className="mt-3 border-t border-zinc-100 pt-2.5">
                               {canBook ? (
                                 <Button
                                   size="sm"
@@ -343,7 +389,7 @@ export function PropertyInventoryExplorer({
                                   }
                                 >
                                   <Lock className="h-3.5 w-3.5" />
-                                  Hold Bed · ₹500
+                                  Hold Bed · {tokenLabel}
                                 </Button>
                               ) : canPrebook ? (
                                 <Button
@@ -360,12 +406,21 @@ export function PropertyInventoryExplorer({
                                   }
                                 >
                                   <Calendar className="h-3.5 w-3.5" />
-                                  Pre-book · ₹500
+                                  Pre-book · {tokenLabel}
                                 </Button>
                               ) : (
-                                <div className="flex h-8 items-center justify-center rounded-lg bg-zinc-100 text-[11px] font-medium text-zinc-500">
-                                  {bed.status === "LOCKED" ||
-                                  bed.status === "ON_NOTICE_LOCKED"
+                                <div
+                                  className={cn(
+                                    "flex h-8 items-center justify-center rounded-lg text-[11px] font-medium",
+                                    justLocked
+                                      ? "bg-amber-100/80 text-amber-800"
+                                      : "bg-zinc-100 text-zinc-500"
+                                  )}
+                                >
+                                  {justLocked
+                                    ? "Hold initiated"
+                                    : bed.status === "LOCKED" ||
+                                      bed.status === "ON_NOTICE_LOCKED"
                                     ? "Reserved"
                                     : meta.label}
                                 </div>
@@ -386,100 +441,425 @@ export function PropertyInventoryExplorer({
   );
 }
 
+function useCountdown(targetIso: string | null | undefined): string | null {
+  const [remaining, setRemaining] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!targetIso) return;
+    const targetMs = new Date(targetIso).getTime();
+    if (Number.isNaN(targetMs)) return;
+
+    const tick = () => {
+      const diff = Math.max(0, targetMs - Date.now());
+      const mins = Math.floor(diff / 60000);
+      const secs = Math.floor((diff % 60000) / 1000);
+      setRemaining(`${mins}:${String(secs).padStart(2, "0")}`);
+    };
+    tick();
+    const timer = window.setInterval(tick, 1000);
+    return () => window.clearInterval(timer);
+  }, [targetIso]);
+
+  return remaining;
+}
+
 export function BookingPreviewModal({
   open,
   onClose,
   propertyName,
+  propertySlug,
   selection,
-  ownerEmail,
+  lockPolicy,
+  onLocked,
 }: {
   open: boolean;
   onClose: () => void;
   propertyName: string;
+  propertySlug: string;
   selection: SelectedBedContext | null;
+  lockPolicy?: LockPolicy | null;
   ownerEmail?: string;
+  onLocked?: (lock: BedLock) => void;
 }) {
+  const { user } = useAuth();
+  const toast = useToast();
+
+  const [geo, setGeo] = useState<{
+    lat: number;
+    lng: number;
+    accuracy: number;
+  } | null>(null);
+  const [locating, setLocating] = useState(false);
+  const [geoError, setGeoError] = useState<string | null>(null);
+
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [createdLock, setCreatedLock] = useState<BedLock | null>(null);
+  const [copiedId, setCopiedId] = useState(false);
+  const [quota, setQuota] = useState<WithdrawalQuota | null>(null);
+
+  useEffect(() => {
+    if (!open || !user) return;
+    let active = true;
+    api
+      .getWithdrawalQuota()
+      .then((q) => {
+        if (active) setQuota(q);
+      })
+      .catch(() => {
+        // Optional trust banner
+      });
+    return () => {
+      active = false;
+    };
+  }, [open, user]);
+
+  const countdown = useCountdown(createdLock?.payment_expires_at);
+
+  const handleClose = () => {
+    setError(null);
+    setGeoError(null);
+    setCreatedLock(null);
+    onClose();
+  };
+
   if (!selection) return null;
+
   const effectiveRent =
     selection.bed.rent_override_paise ?? selection.room.base_rent_paisa;
+  const tokenPaise = lockPolicy?.token_amount_paise ?? 50000;
   const isPrebook = selection.bed.status === "ON_NOTICE";
+
+  const handleGetLocation = () => {
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      setGeoError("Location sharing is not supported by your browser.");
+      return;
+    }
+    setLocating(true);
+    setGeoError(null);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setGeo({
+          lat: pos.coords.latitude,
+          lng: pos.coords.longitude,
+          accuracy: Math.round(pos.coords.accuracy),
+        });
+        setLocating(false);
+      },
+      (err) => {
+        setGeoError(
+          err.code === err.PERMISSION_DENIED
+            ? "Location permission denied. You can still hold the bed with the standard window."
+            : "Could not read your location right now."
+        );
+        setLocating(false);
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  };
+
+  const handleLockBed = async () => {
+    setSubmitting(true);
+    setError(null);
+    try {
+      const lock = await api.createBedLock({
+        bed_id: selection.bed.id,
+        lat: geo?.lat ?? null,
+        lng: geo?.lng ?? null,
+        location_accuracy_m: geo?.accuracy ?? null,
+        mock_location: false,
+        token_amount_paise: tokenPaise,
+      });
+      setCreatedLock(lock);
+      onLocked?.(lock);
+      toast.success(
+        `Bed ${selection.bed.bed_code} locked!`,
+        `Complete payment within ${lockPolicy?.payment_ttl_minutes ?? 10} minutes.`
+      );
+    } catch (err) {
+      const msg =
+        err instanceof ApiError
+          ? err.message
+          : "Could not lock this bed. Please try again.";
+      setError(msg);
+      toast.error("Bed lock failed", msg);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleCopyLockId = async () => {
+    if (!createdLock) return;
+    try {
+      await navigator.clipboard.writeText(createdLock.id);
+      setCopiedId(true);
+      window.setTimeout(() => setCopiedId(false), 1800);
+    } catch {
+      // ignore
+    }
+  };
 
   return (
     <Modal
       open={open}
-      onClose={onClose}
+      onClose={handleClose}
       title={
-        isPrebook
+        createdLock
+          ? `Bed ${selection.bed.bed_code} hold initiated`
+          : isPrebook
           ? `Pre-book Bed ${selection.bed.bed_code}`
           : `Hold Bed ${selection.bed.bed_code}`
       }
       description={`${propertyName} · Floor ${selection.floorNumber} · Room ${selection.room.room_number}`}
       size="sm"
     >
-      <div className="space-y-4">
-        <div className="rounded-xl border border-zinc-200 bg-zinc-50/70 p-4">
-          <dl className="space-y-2.5 text-xs">
-            <div className="flex justify-between">
-              <dt className="text-zinc-500">Room & Sharing</dt>
-              <dd className="font-semibold text-zinc-900">
-                Room {selection.room.room_number} ·{" "}
-                {sharingLabel(selection.room.sharing_type)}
+      {createdLock ? (
+        <div className="space-y-4">
+          <div className="flex flex-col items-center rounded-2xl border border-emerald-200 bg-emerald-50/60 px-4 py-5 text-center">
+            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
+              <CheckCircle2 className="h-6 w-6" />
+            </span>
+            <h3 className="mt-2.5 text-base font-bold text-emerald-950">
+              Hold created — awaiting payment
+            </h3>
+            <p className="mt-1 text-xs text-emerald-800/80">
+              Status: <strong>{createdLock.status}</strong> · Lock saved to database
+            </p>
+            {countdown && (
+              <div className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-semibold tabular-nums text-amber-800 ring-1 ring-amber-200">
+                <Clock className="h-3.5 w-3.5 text-amber-600" />
+                Payment window: {countdown} left
+              </div>
+            )}
+          </div>
+
+          <dl className="space-y-2.5 rounded-xl border border-zinc-200 bg-zinc-50/70 p-4 text-xs">
+            <div className="flex items-center justify-between gap-2">
+              <dt className="text-zinc-500">Lock ID</dt>
+              <dd className="flex items-center gap-1">
+                <code className="font-mono text-[11px] font-semibold text-zinc-800">
+                  {createdLock.id.slice(0, 12)}…
+                </code>
+                <button
+                  type="button"
+                  onClick={handleCopyLockId}
+                  className="cursor-pointer rounded p-1 text-zinc-500 hover:bg-white hover:text-zinc-900"
+                  title="Copy full Lock ID"
+                >
+                  {copiedId ? (
+                    <Check className="h-3.5 w-3.5 text-emerald-600" />
+                  ) : (
+                    <Copy className="h-3.5 w-3.5" />
+                  )}
+                </button>
               </dd>
             </div>
             <div className="flex justify-between">
-              <dt className="text-zinc-500">Bed Code</dt>
-              <dd className="font-semibold text-zinc-900">
-                {selection.bed.bed_code}
+              <dt className="text-zinc-500">Token Amount</dt>
+              <dd className="tabular-nums font-bold text-teal-800">
+                {paiseToInr(createdLock.token_amount_paise)}
               </dd>
             </div>
             <div className="flex justify-between">
-              <dt className="text-zinc-500">Monthly Rent</dt>
+              <dt className="text-zinc-500">Locked Rent Snapshot</dt>
               <dd className="tabular-nums font-semibold text-zinc-900">
-                {paiseToInr(effectiveRent)}/mo
+                {paiseToInr(createdLock.listed_rent_paise)}/mo
               </dd>
             </div>
-            {selection.room.security_deposit_paisa !== null && (
+            <div className="flex justify-between">
+              <dt className="text-zinc-500">Locked Deposit Snapshot</dt>
+              <dd className="tabular-nums font-semibold text-zinc-900">
+                {paiseToInr(createdLock.listed_deposit_paise)}
+              </dd>
+            </div>
+            <div className="flex justify-between">
+              <dt className="text-zinc-500">Hold Window</dt>
+              <dd className="font-semibold text-zinc-900">
+                {createdLock.hold_hours ?? "—"} hours
+                {createdLock.is_near === false
+                  ? " (far)"
+                  : createdLock.is_near === true
+                  ? " (near)"
+                  : ""}
+              </dd>
+            </div>
+            {createdLock.distance_km !== null && (
               <div className="flex justify-between">
-                <dt className="text-zinc-500">Security Deposit</dt>
+                <dt className="text-zinc-500">Calculated Distance</dt>
                 <dd className="tabular-nums font-semibold text-zinc-900">
-                  {paiseToInr(selection.room.security_deposit_paisa)}
+                  {createdLock.distance_km} km away
                 </dd>
               </div>
             )}
-            <div className="flex justify-between border-t border-zinc-200 pt-2.5">
-              <dt className="font-medium text-zinc-700">Refundable Hold Token</dt>
-              <dd className="tabular-nums text-sm font-bold text-teal-800">
-                ₹500
-              </dd>
-            </div>
           </dl>
-        </div>
 
-        <div className="flex items-start gap-2.5 rounded-xl border border-teal-200 bg-teal-50/60 p-3.5 text-xs leading-relaxed text-teal-900">
-          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-teal-700" />
-          <p>
-            Online ₹500 bed-lock checkout and payment webhooks aren&apos;t
-            enabled on the backend yet. You can contact the owner directly right
-            now to reserve this bed.
+          <p className="rounded-xl border border-amber-200 bg-amber-50/70 px-3.5 py-2.5 text-[11px] leading-relaxed text-amber-900">
+            Payment gateway checkout isn&apos;t connected yet, so this lock is
+            saved in <code className="font-mono">INITIATED</code> status until
+            payment TTL expires.
           </p>
-        </div>
 
-        <div className="flex gap-2 pt-1">
-          <Button variant="secondary" className="flex-1" onClick={onClose}>
-            Close
-          </Button>
-          {ownerEmail && (
-            <a
-              href={`mailto:${ownerEmail}?subject=${encodeURIComponent(
-                `Booking Request: ${propertyName} - Room ${selection.room.room_number} Bed ${selection.bed.bed_code}`
-              )}`}
-              className="inline-flex h-9.5 flex-1 items-center justify-center rounded-lg bg-teal-700 px-4 text-sm font-medium text-white shadow-xs transition-colors hover:bg-teal-800"
+          <div className="flex gap-2">
+            <Button variant="secondary" className="flex-1" onClick={handleClose}>
+              Done
+            </Button>
+            <Link
+              href="/bookings"
+              className="inline-flex h-10 flex-1 items-center justify-center rounded-xl bg-teal-700 px-4 text-xs font-semibold text-white hover:bg-teal-800"
             >
-              Email Owner
-            </a>
+              View lock history
+            </Link>
+          </div>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {error && (
+            <div className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-700">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+              <span>{error}</span>
+            </div>
+          )}
+
+          {/* Price Summary */}
+          <div className="rounded-xl border border-zinc-200 bg-zinc-50/70 p-4">
+            <dl className="space-y-2.5 text-xs">
+              <div className="flex justify-between">
+                <dt className="text-zinc-500">Room & Sharing</dt>
+                <dd className="font-semibold text-zinc-900">
+                  Room {selection.room.room_number} ·{" "}
+                  {sharingLabel(selection.room.sharing_type)}
+                </dd>
+              </div>
+              <div className="flex justify-between">
+                <dt className="text-zinc-500">Bed Code</dt>
+                <dd className="font-semibold text-zinc-900">
+                  {selection.bed.bed_code}
+                </dd>
+              </div>
+              <div className="flex justify-between">
+                <dt className="text-zinc-500">Monthly Rent</dt>
+                <dd className="tabular-nums font-semibold text-zinc-900">
+                  {paiseToInr(effectiveRent)}/mo
+                </dd>
+              </div>
+              {selection.room.security_deposit_paisa !== null && (
+                <div className="flex justify-between">
+                  <dt className="text-zinc-500">Security Deposit</dt>
+                  <dd className="tabular-nums font-semibold text-zinc-900">
+                    {paiseToInr(selection.room.security_deposit_paisa)}
+                  </dd>
+                </div>
+              )}
+              {lockPolicy && (
+                <div className="flex justify-between">
+                  <dt className="text-zinc-500">Hold Window</dt>
+                  <dd className="font-semibold text-zinc-800">
+                    {lockPolicy.hold_hours_near}h near /{" "}
+                    {lockPolicy.hold_hours_far}h far
+                  </dd>
+                </div>
+              )}
+              <div className="flex justify-between border-t border-zinc-200 pt-2.5">
+                <dt className="font-medium text-zinc-700">
+                  Refundable Hold Token
+                </dt>
+                <dd className="tabular-nums text-sm font-bold text-teal-800">
+                  {paiseToInr(tokenPaise)}
+                </dd>
+              </div>
+            </dl>
+          </div>
+
+          {/* Optional GPS location for far-distance hold window */}
+          <div className="rounded-xl border border-zinc-200/80 bg-white p-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-zinc-900">
+                  Travelling from far away?
+                </p>
+                <p className="text-[11px] text-zinc-500">
+                  Share location to unlock up to{" "}
+                  {lockPolicy?.hold_hours_far ?? 24}h hold if beyond{" "}
+                  {lockPolicy?.near_radius_km ?? 25} km.
+                </p>
+              </div>
+              <Button
+                variant="secondary"
+                size="sm"
+                loading={locating}
+                onClick={handleGetLocation}
+                className="shrink-0"
+              >
+                <LocateFixed className="h-3.5 w-3.5 text-teal-700" />
+                {geo ? "Updated" : "Share"}
+              </Button>
+            </div>
+            {geo && (
+              <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-medium text-emerald-700">
+                <Check className="h-3 w-3" />
+                Location attached ({geo.lat.toFixed(3)}, {geo.lng.toFixed(3)} ·
+                ±{geo.accuracy}m)
+              </p>
+            )}
+            {geoError && (
+              <p className="mt-2 text-[11px] text-amber-700">{geoError}</p>
+            )}
+          </div>
+
+          {user && quota && <WithdrawalQuotaCard quota={quota} compact />}
+
+          {lockPolicy && (
+            <div className="flex items-start gap-2 rounded-xl border border-teal-200/70 bg-teal-50/50 p-3 text-[11px] leading-relaxed text-teal-900">
+              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-teal-700" />
+              <span>
+                <strong>{lockPolicy.name}:</strong>{" "}
+                {lockPolicy.payment_ttl_minutes} min to complete payment ·{" "}
+                {lockPolicy.free_withdrawals_per_month} free withdrawals/month
+                {lockPolicy.withdraw_fee_paise > 0
+                  ? ` (then ${paiseToInr(lockPolicy.withdraw_fee_paise)} fee)`
+                  : ""}
+                .
+              </span>
+            </div>
+          )}
+
+          {!user ? (
+            <div className="flex gap-2 pt-1">
+              <Button variant="secondary" className="flex-1" onClick={handleClose}>
+                Cancel
+              </Button>
+              <Link
+                href={`/auth?mode=login&next=${encodeURIComponent(
+                  `/properties/${propertySlug}`
+                )}`}
+                className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-xl bg-teal-700 px-4 text-sm font-medium text-white shadow-sm hover:bg-teal-800"
+              >
+                <LogIn className="h-4 w-4" />
+                Sign in to lock
+              </Link>
+            </div>
+          ) : (
+            <div className="flex gap-2 pt-1">
+              <Button
+                variant="secondary"
+                className="flex-1"
+                onClick={handleClose}
+                disabled={submitting}
+              >
+                Cancel
+              </Button>
+              <Button
+                className="flex-1"
+                loading={submitting}
+                onClick={handleLockBed}
+              >
+                <Lock className="h-3.5 w-3.5" />
+                Lock Bed · {paiseToInr(tokenPaise)}
+              </Button>
+            </div>
           )}
         </div>
-      </div>
+      )}
     </Modal>
   );
 }

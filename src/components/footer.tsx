@@ -26,6 +26,12 @@ export function Footer() {
               Explore Stays
             </Link>
             <Link
+              href="/bookings"
+              className="transition-colors hover:text-teal-700"
+            >
+              My Bed Locks
+            </Link>
+            <Link
               href="/dashboard"
               className="transition-colors hover:text-teal-700"
             >

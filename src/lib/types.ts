@@ -96,7 +96,7 @@ export interface PropertyBasePayload {
   electricity_included: boolean;
   notice_period_days: number;
   charge_notice_shortfall: boolean;
-  lock_policy_id: string;
+  lock_policy_id: string | null;
   payout_account_reference?: string | null;
   min_rent_paisa: number;
   available_beds_count: number;
@@ -117,6 +117,7 @@ export interface UpdatePropertyPayload {
   electricity_included: boolean;
   notice_period_days: number;
   charge_notice_shortfall: boolean;
+  lock_policy_id?: string | null;
   payout_account_reference?: string | null;
   min_rent_paisa: number;
   available_beds_count: number;
@@ -341,6 +342,122 @@ export interface UpdateStaffPayload {
 export interface HealthResponse {
   status: string;
   database: string;
+}
+
+export interface LockPolicy {
+  id: string;
+  name: string;
+  token_amount_paise: number;
+  payment_ttl_minutes: number;
+  hold_hours_far: number;
+  hold_hours_near: number;
+  near_radius_km: string | number;
+  checkin_grace_minutes: number;
+  prebook_max_lead_days: number;
+  prebook_grace_hours: number;
+  free_withdrawals_per_month: number;
+  withdraw_fee_paise: number;
+  expiry_forfeit_paise: number;
+  expiry_counts_as_withdrawal: boolean;
+  collusion_window_days: number;
+  platform_fee_on_conversion_paise: number;
+  is_default: boolean;
+  created_at?: string | null;
+  updated_at?: string | null;
+}
+
+export type BedLockType = "IMMEDIATE" | "PRE_BOOKING";
+export type BedLockStatus =
+  | "INITIATED"
+  | "PAYMENT_FAILED"
+  | "ACTIVE_HOLD"
+  | "CONVERTED_TO_TENANCY"
+  | "WITHDRAWN_REFUND_PENDING"
+  | "REFUNDED"
+  | "EXPIRED";
+
+export interface CreateBedLockPayload {
+  bed_id: string;
+  lat?: number | null;
+  lng?: number | null;
+  location_accuracy_m?: number | null;
+  mock_location?: boolean;
+  token_amount_paise?: number | null;
+}
+
+export interface BedLock {
+  id: string;
+  bed_id: string;
+  property_id: string;
+  user_id: string;
+  lock_type: BedLockType;
+  status: BedLockStatus;
+  token_amount_paise: number;
+  policy_snapshot: Record<string, unknown>;
+  listed_rent_paise: number;
+  listed_deposit_paise: number;
+  user_lat: number | null;
+  user_lng: number | null;
+  location_accuracy_m: number | null;
+  mock_location_reported: boolean;
+  distance_km: number | null;
+  is_near: boolean | null;
+  hold_hours: number | null;
+  payment_expires_at: string | null;
+  hold_started_at: string | null;
+  expires_at: string | null;
+  version: number;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface BedLockHistoryItem {
+  id: string;
+  bed_id: string;
+  property_id: string;
+  user_id: string;
+  lock_type: BedLockType | string;
+  status: BedLockStatus | string;
+  token_amount_paise: number;
+  policy_snapshot: Record<string, unknown>;
+  listed_rent_paise: number;
+  listed_deposit_paise: number;
+  distance_km: number | null;
+  is_near: boolean | null;
+  hold_hours: number | null;
+  payment_expires_at: string | null;
+  hold_started_at: string | null;
+  expires_at: string | null;
+  release_reason: string | null;
+  withdrawn_at: string | null;
+  withdraw_reason: string | null;
+  withdrawal_seq_in_month: number | null;
+  fee_deducted_paise: number;
+  forfeited_paise: number;
+  expired_at: string | null;
+  converted_at: string | null;
+  version: number;
+  created_at: string;
+  updated_at: string;
+
+  property_name: string | null;
+  property_slug: string | null;
+  property_locality: string | null;
+  property_city: string | null;
+  property_type: string | null;
+  room_number: number | null;
+  sharing_type: string | null;
+  is_ac: boolean | null;
+  has_attached_bathroom: boolean | null;
+  bed_code: string | null;
+  floor_number: number | null;
+}
+
+export interface WithdrawalQuota {
+  month: string; // e.g. "2026-12"
+  used: number;
+  free_limit: number;
+  next_withdraw_fee_paise: number;
 }
 
 export const ALL_PERMISSIONS = [
