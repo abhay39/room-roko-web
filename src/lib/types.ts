@@ -451,6 +451,32 @@ export interface BedLockHistoryItem {
   has_attached_bathroom: boolean | null;
   bed_code: string | null;
   floor_number: number | null;
+  tenant_name?: string | null;
+  tenant_email?: string | null;
+  tenant_phone?: string | null;
+}
+
+export interface ApproveBedLockPayload {
+  convert_to_tenancy?: boolean;
+  check_in_date?: string | null;
+  security_deposit_paid_paise?: number;
+  token_adjusted_against?: "FIRST_RENT" | "SECURITY_DEPOSIT";
+  offline_note?: string | null;
+}
+
+export interface ApproveBedLockResponse {
+  id: string;
+  bed_id: string;
+  property_id: string;
+  status: string;
+  hold_started_at: string | null;
+  expires_at: string | null;
+  converted_tenancy_id: string | null;
+  bed_status: string;
+}
+
+export interface OwnerCancelLockPayload {
+  reason?: string | null;
 }
 
 export interface WithdrawalQuota {
@@ -458,6 +484,120 @@ export interface WithdrawalQuota {
   used: number;
   free_limit: number;
   next_withdraw_fee_paise: number;
+}
+
+export interface BedLockDetail extends BedLockHistoryItem {
+  seconds_remaining: number;
+  checkin_code: string | null;
+  tenant_name: string | null;
+  tenant_phone: string | null;
+  bed_status: string | null;
+}
+
+export interface WithdrawBedLockPayload {
+  reason?: string | null;
+}
+
+export interface WithdrawBedLockResponse {
+  id: string;
+  bed_id: string;
+  property_id: string;
+  status: string;
+  release_reason: string | null;
+  withdrawn_at: string | null;
+  withdraw_reason: string | null;
+  withdrawal_seq_in_month: number | null;
+  token_amount_paise: number;
+  fee_deducted_paise: number;
+  refund_amount_paise: number;
+  quota_consumed: boolean;
+  bed_released: boolean;
+  eta_text: string;
+}
+
+export type TenancySource =
+  | "PLATFORM_LOCK"
+  | "OWNER_DIRECT"
+  | "PLATFORM_ASSISTED";
+
+export type TenancyStatus =
+  | "ACTIVE"
+  | "NOTICE_PERIOD"
+  | "SETTLEMENT_PENDING"
+  | "CLOSED";
+
+export type TokenAdjustedAgainst = "FIRST_RENT" | "SECURITY_DEPOSIT";
+
+export interface Tenancy {
+  id: string;
+  property_id: string;
+  room_id: string;
+  bed_id: string;
+  tenant_user_id: string;
+  source: TenancySource | string;
+  bed_lock_id: string | null;
+  status: TenancyStatus | string;
+  check_in_date: string;
+  notice_date: string | null;
+  notice_raised_by: string | null;
+  expected_vacate_date: string | null;
+  actual_vacate_date: string | null;
+  agreed_rent_paise: number;
+  security_deposit_paise: number;
+  security_deposit_paid_paise: number;
+  token_adjusted_paise: number;
+  token_adjusted_against: TokenAdjustedAgainst | string | null;
+  billing_anchor_day: number;
+  last_billed_until: string | null;
+  kyc_status: string;
+  settlement_invoice_id: string | null;
+  created_by: string | null;
+  closed_at: string | null;
+  created_at: string;
+  updated_at: string;
+
+  property_name: string | null;
+  property_slug: string | null;
+  property_locality: string | null;
+  property_city: string | null;
+  floor_number: number | null;
+  room_number: number | null;
+  sharing_type: string | null;
+  is_ac: boolean | null;
+  has_attached_bathroom: boolean | null;
+  bed_code: string | null;
+  tenant_name: string | null;
+  tenant_email: string | null;
+  tenant_phone: string | null;
+  notice_shortfall_days: number | null;
+}
+
+export interface CreateTenancyPayload {
+  bed_id: string;
+  tenant_user_id?: string | null;
+  source: TenancySource;
+  bed_lock_id?: string | null;
+  check_in_date: string;
+  agreed_rent_paise?: number | null;
+  security_deposit_paise?: number | null;
+  security_deposit_paid_paise?: number;
+  token_adjusted_paise?: number;
+  token_adjusted_against?: TokenAdjustedAgainst | null;
+  billing_anchor_day?: number | null;
+  kyc_status?: KycStatus | null;
+}
+
+export interface RaiseNoticePayload {
+  expected_vacate_date: string;
+  notice_date?: string | null;
+}
+
+export interface VacateTenancyPayload {
+  actual_vacate_date?: string | null;
+}
+
+export interface CloseTenancyPayload {
+  settlement_invoice_id?: string | null;
 }
 
 export const ALL_PERMISSIONS = [
@@ -496,3 +636,217 @@ export const BED_STATUSES: BedStatus[] = [
   "MAINTENANCE",
   "BLOCKED",
 ];
+
+// ---------------- Billing, Invoices & Meter Readings ----------------
+
+export type MeterReadingType =
+  | "PERIODIC"
+  | "CHECKIN"
+  | "VACATE"
+  | "METER_REPLACED";
+
+export type InvoiceType =
+  | "FIRST_MONTH"
+  | "MONTHLY"
+  | "FINAL_SETTLEMENT"
+  | "ADHOC";
+
+export type InvoiceStatus =
+  | "DRAFT"
+  | "ISSUED"
+  | "PARTIALLY_PAID"
+  | "PAID"
+  | "OVERDUE"
+  | "VOID"
+  | "SETTLED_REFUND_DUE"
+  | "SETTLED_REFUNDED";
+
+export type OfflinePaymentMode = "CASH" | "UPI" | "BANK";
+
+export interface MeterReading {
+  id: string;
+  property_id: string;
+  room_id: string;
+  room_number: number | null;
+  floor_number: number | null;
+  reading_date: string;
+  reading_value: string | number;
+  reading_type: MeterReadingType | string;
+  photo_ref: string | null;
+  notes: string | null;
+  recorded_by: string | null;
+  created_at: string;
+}
+
+export interface CreateMeterReadingPayload {
+  room_id: string;
+  reading_date: string;
+  reading_value: number;
+  reading_type: MeterReadingType;
+  photo_ref?: string | null;
+  notes?: string | null;
+}
+
+export interface InvoiceLineItem {
+  id: string;
+  invoice_id: string;
+  item_type: string;
+  description: string;
+  quantity: string | number;
+  unit_amount_paise: number;
+  amount_paise: number;
+  meta: Record<string, unknown> | null;
+  created_at: string;
+}
+
+export interface OfflinePayment {
+  id: string;
+  invoice_id: string;
+  property_id: string;
+  tenant_user_id: string;
+  amount_paise: number;
+  mode: OfflinePaymentMode | string;
+  reference: string | null;
+  paid_on: string;
+  note: string | null;
+  recorded_by: string;
+  recorded_by_name: string | null;
+  created_at: string;
+}
+
+export interface Invoice {
+  id: string;
+  invoice_number: string;
+  property_id: string;
+  tenancy_id: string;
+  tenant_user_id: string;
+  parent_invoice_id: string | null;
+  invoice_type: InvoiceType | string;
+  period_start: string;
+  period_end: string;
+  subtotal_paise: number;
+  credits_paise: number;
+  total_paise: number;
+  amount_paid_paise: number;
+  balance_due_paise: number;
+  status: InvoiceStatus | string;
+  due_date: string;
+  issued_at: string | null;
+  voided_at: string | null;
+  void_reason: string | null;
+  notes: string | null;
+  emailed_at: string | null;
+  emailed_to: string | null;
+  email_count: number;
+  refund_mode: string | null;
+  refund_reference: string | null;
+  refunded_at: string | null;
+  version: number;
+  created_at: string;
+  updated_at: string;
+
+  property_name: string | null;
+  property_address: string | null;
+  owner_name: string | null;
+  owner_email: string | null;
+  floor_number: number | null;
+  room_number: number | null;
+  bed_code: string | null;
+  tenant_name: string | null;
+  tenant_email: string | null;
+  tenant_phone: string | null;
+
+  line_items: InvoiceLineItem[];
+  payments: OfflinePayment[];
+}
+
+export interface BillingRunPayload {
+  period_start?: string | null;
+  dry_run?: boolean;
+  send_email?: boolean;
+  include_late_fees?: boolean;
+}
+
+export interface BillingRunItem {
+  tenancy_id: string;
+  tenant_name: string | null;
+  tenant_email: string | null;
+  room_number: number | null;
+  bed_code: string | null;
+  period_start: string;
+  period_end: string;
+  total_paise: number;
+  action: "created" | "would_create" | "skipped_existing";
+  invoice_id: string | null;
+  invoice_number: string | null;
+  email_status: string | null;
+}
+
+export interface BillingRunResponse {
+  property_id: string;
+  dry_run: boolean;
+  generated: number;
+  skipped: number;
+  emailed: number;
+  items: BillingRunItem[];
+}
+
+export interface EmailInvoiceResponse {
+  invoice_id: string;
+  invoice_number: string;
+  recipient: string;
+  subject: string;
+  delivery_status: "sent" | "saved_local" | "failed";
+  saved_path: string | null;
+  error: string | null;
+}
+
+export interface RecordOfflinePaymentPayload {
+  amount_paise: number;
+  mode: OfflinePaymentMode;
+  reference?: string | null;
+  paid_on?: string | null;
+  note?: string | null;
+  send_receipt_email?: boolean;
+}
+
+export interface CreateCustomInvoicePayload {
+  invoice_type: "ADHOC" | "MONTHLY" | "FIRST_MONTH";
+  period_start?: string | null;
+  period_end?: string | null;
+  due_date?: string | null;
+  notes?: string | null;
+  line_items: Array<{
+    item_type: string;
+    description: string;
+    amount_paise: number;
+  }>;
+  send_email?: boolean;
+}
+
+export interface SettlementLinePreview {
+  item_type: string;
+  description: string;
+  quantity: string | number;
+  unit_amount_paise: number;
+  amount_paise: number;
+  meta: Record<string, unknown>;
+}
+
+export interface SettlementPreviewResponse {
+  tenancy_id: string;
+  actual_vacate_date: string;
+  lines: SettlementLinePreview[];
+  charges_paise: number;
+  credits_paise: number;
+  net_paise: number;
+  direction: "TENANT_PAYS" | "OWNER_REFUNDS" | "SETTLED";
+}
+
+export interface MarkRefundedPayload {
+  mode: OfflinePaymentMode;
+  reference: string;
+  paid_on?: string | null;
+  notes?: string | null;
+  send_email?: boolean;
+}

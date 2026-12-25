@@ -6,12 +6,15 @@ import {
   Calendar,
   DoorOpen,
   Layers,
+  Lock,
   Pencil,
+  Phone,
   Plus,
   RefreshCw,
   Snowflake,
   Bath,
   Trash2,
+  User as UserIcon,
 } from "lucide-react";
 import { useAuth } from "./auth-provider";
 import { useToast } from "./toast-provider";
@@ -41,10 +44,12 @@ import {
 import {
   BED_STATUSES,
   type Bed,
+  type BedLockDetail,
   type BedStatus,
   type PropertyFloor,
   type PropertyRoom,
   type SharingType,
+  type Tenancy,
 } from "@/lib/types";
 
 export function InventoryTab({
@@ -109,6 +114,8 @@ export function InventoryTab({
   const [editBedAvailableFrom, setEditBedAvailableFrom] = useState("");
   const [editBedLockId, setEditBedLockId] = useState("");
   const [editBedTenancyId, setEditBedTenancyId] = useState("");
+  const [linkedTenancy, setLinkedTenancy] = useState<Tenancy | null>(null);
+  const [linkedLock, setLinkedLock] = useState<BedLockDetail | null>(null);
   const [editBedError, setEditBedError] = useState<string | null>(null);
   const [updatingBed, setUpdatingBed] = useState(false);
 
@@ -383,6 +390,8 @@ export function InventoryTab({
 
   const openEditBed = async (bed: Bed) => {
     setEditBedError(null);
+    setLinkedTenancy(null);
+    setLinkedLock(null);
     let fresh = bed;
     try {
       fresh = await api.getBedInfo(propertyId, bed.room_id, bed.id);
@@ -396,6 +405,20 @@ export function InventoryTab({
     setEditBedAvailableFrom(fresh.available_from || "");
     setEditBedLockId(fresh.active_lock_id || "");
     setEditBedTenancyId(fresh.current_tenancy_id || "");
+
+    // Load human-readable tenant / lock holder names from DB
+    if (fresh.current_tenancy_id) {
+      api
+        .getTenancyDetail(fresh.current_tenancy_id)
+        .then((t) => setLinkedTenancy(t))
+        .catch(() => setLinkedTenancy(null));
+    }
+    if (fresh.active_lock_id) {
+      api
+        .getBedLockDetail(fresh.active_lock_id)
+        .then((l) => setLinkedLock(l))
+        .catch(() => setLinkedLock(null));
+    }
   };
 
   const needsLockId =
@@ -1111,6 +1134,54 @@ export function InventoryTab({
             {editBedError && (
               <div className="rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-700">
                 {editBedError}
+              </div>
+            )}
+
+            {linkedTenancy && linkedTenancy.id === editBedTenancyId.trim() && (
+              <div className="flex items-center justify-between gap-3 rounded-xl border border-sky-200 bg-sky-50/60 px-3.5 py-2.5 text-xs">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-sky-100 text-sky-700">
+                    <UserIcon className="h-4 w-4" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="truncate font-semibold text-zinc-950">
+                      {linkedTenancy.tenant_name || "Current tenant"}
+                    </p>
+                    <p className="truncate text-[11px] text-zinc-600">
+                      {linkedTenancy.tenant_phone || linkedTenancy.tenant_email || "Active tenancy"}
+                      {linkedTenancy.check_in_date
+                        ? ` · Since ${linkedTenancy.check_in_date}`
+                        : ""}
+                    </p>
+                  </div>
+                </div>
+                <Badge className="shrink-0 bg-white text-sky-700 ring-sky-200">
+                  {linkedTenancy.status.replace(/_/g, " ")}
+                </Badge>
+              </div>
+            )}
+
+            {linkedLock && linkedLock.id === editBedLockId.trim() && (
+              <div className="flex items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50/60 px-3.5 py-2.5 text-xs">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-700">
+                    <Lock className="h-4 w-4" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="truncate font-semibold text-zinc-950">
+                      {linkedLock.tenant_name || "Locked by user"}
+                    </p>
+                    {linkedLock.tenant_phone && (
+                      <p className="inline-flex items-center gap-1 text-[11px] text-zinc-600">
+                        <Phone className="h-3 w-3" />
+                        {linkedLock.tenant_phone}
+                      </p>
+                    )}
+                  </div>
+                </div>
+                <Badge className="shrink-0 bg-white text-amber-800 ring-amber-200">
+                  {linkedLock.status.replace(/_/g, " ")}
+                </Badge>
               </div>
             )}
 

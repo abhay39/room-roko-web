@@ -6,8 +6,13 @@ import { useParams, useRouter } from "next/navigation";
 import {
   ArrowLeft,
   Building2,
+  Check,
+  Copy,
   ExternalLink,
+  FileText,
+  Home,
   Layers,
+  Lock,
   MapPin,
   Settings,
   ShieldCheck,
@@ -15,9 +20,12 @@ import {
   Users,
 } from "lucide-react";
 import { useAuth } from "@/components/auth-provider";
+import { BedLocksTab } from "@/components/bed-locks-tab";
 import { InventoryTab } from "@/components/inventory-tab";
+import { InvoicesTab } from "@/components/invoices-tab";
 import { PropertyForm } from "@/components/property-form";
 import { StaffTab } from "@/components/staff-tab";
+import { TenanciesTab } from "@/components/tenancies-tab";
 import { useToast } from "@/components/toast-provider";
 import {
   Badge,
@@ -42,7 +50,13 @@ import type {
   UpdatePropertyPayload,
 } from "@/lib/types";
 
-type TabKey = "inventory" | "staff" | "settings";
+type TabKey =
+  | "inventory"
+  | "locks"
+  | "tenancies"
+  | "billing"
+  | "staff"
+  | "settings";
 
 export default function PropertyWorkspacePage() {
   const params = useParams<{ id: string }>();
@@ -60,6 +74,7 @@ export default function PropertyWorkspacePage() {
   const [tab, setTab] = useState<TabKey>("inventory");
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [copiedId, setCopiedId] = useState(false);
 
   const propertyId = params?.id;
 
@@ -226,6 +241,24 @@ export default function PropertyWorkspacePage() {
     isOwnerOrAdmin || effectivePermissions.includes("room_bed_setup");
   const canUpdateBedStatus =
     isOwnerOrAdmin || effectivePermissions.includes("bed_status_update");
+  const canAddTenant =
+    isOwnerOrAdmin || effectivePermissions.includes("tenant_add");
+  const canCheckIn =
+    isOwnerOrAdmin ||
+    effectivePermissions.includes("checkin_confirm") ||
+    effectivePermissions.includes("tenant_add");
+  const canApproveLock =
+    isOwnerOrAdmin ||
+    effectivePermissions.includes("offline_payment_record") ||
+    effectivePermissions.includes("checkin_confirm");
+  const canMarkVacate =
+    isOwnerOrAdmin || effectivePermissions.includes("vacate_mark");
+  const canRecordOfflinePayment =
+    isOwnerOrAdmin || effectivePermissions.includes("offline_payment_record");
+  const canRecordMeterReading =
+    isOwnerOrAdmin || effectivePermissions.includes("meter_reading");
+  const canViewBillingTab =
+    isOwnerOrAdmin || canRecordOfflinePayment || canRecordMeterReading;
   const statusMeta = propertyStatusMeta(property.status);
   const propertyForForm: Property = {
     ...property,
@@ -238,6 +271,25 @@ export default function PropertyWorkspacePage() {
       label: "Floors, Rooms & Beds",
       icon: <Layers className="h-4 w-4" />,
     },
+    {
+      key: "locks",
+      label: "Bed Locks",
+      icon: <Lock className="h-4 w-4" />,
+    },
+    {
+      key: "tenancies",
+      label: "Tenancies",
+      icon: <Home className="h-4 w-4" />,
+    },
+    ...(canViewBillingTab
+      ? [
+          {
+            key: "billing" as TabKey,
+            label: "Billing & Invoices",
+            icon: <FileText className="h-4 w-4" />,
+          },
+        ]
+      : []),
     {
       key: "staff",
       label: "Staff & Permissions",
@@ -295,9 +347,24 @@ export default function PropertyWorkspacePage() {
           </p>
         </div>
 
-        <code className="rounded-lg border border-zinc-200 bg-white px-2.5 py-1 font-mono text-[11px] text-zinc-500">
-          {property.id}
-        </code>
+        <button
+          type="button"
+          onClick={() => {
+            navigator.clipboard?.writeText(property.id);
+            setCopiedId(true);
+            toast.success("Property ID copied");
+            window.setTimeout(() => setCopiedId(false), 1800);
+          }}
+          title={property.id}
+          className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-zinc-200 bg-white px-3 py-1.5 font-mono text-[11px] text-zinc-500 shadow-xs transition-colors hover:border-zinc-300 hover:text-zinc-900"
+        >
+          <span>ID: {property.id.slice(0, 8)}…</span>
+          {copiedId ? (
+            <Check className="h-3 w-3 text-emerald-600" />
+          ) : (
+            <Copy className="h-3 w-3 text-zinc-400" />
+          )}
+        </button>
       </div>
 
       {/* Caretaker Access Strip */}
@@ -357,25 +424,49 @@ export default function PropertyWorkspacePage() {
             canDeleteBed={isOwnerOrAdmin}
           />
         )}
+        {tab === "locks" && (
+          <BedLocksTab
+            propertyId={property.id}
+            isOwnerOrAdmin={isOwnerOrAdmin}
+            canApprove={canApproveLock}
+            canCheckIn={canCheckIn}
+            onChanged={() => {
+              void loadProperty();
+            }}
+          />
+        )}
+        {tab === "tenancies" && (
+          <TenanciesTab
+            propertyId={property.id}
+            floors={property.floors ?? []}
+            isOwnerOrAdmin={isOwnerOrAdmin}
+            canAddTenant={canAddTenant}
+            canMarkVacate={canMarkVacate}
+          />
+        )}
+        {tab === "billing" && canViewBillingTab && (
+          <InvoicesTab
+            propertyId={property.id}
+            floors={property.floors ?? []}
+            isOwnerOrAdmin={isOwnerOrAdmin}
+            canRecordOfflinePayment={canRecordOfflinePayment}
+            canRecordMeterReading={canRecordMeterReading}
+          />
+        )}
         {tab === "staff" && <StaffTab propertyId={property.id} />}
         {tab === "settings" && canEditProperty && (
           <div className="space-y-6">
-            <Card className="p-6">
-              <h2 className="mb-5 text-sm font-semibold text-zinc-900">
-                Edit property details & billing
-              </h2>
-              <PropertyForm
-                mode="edit"
-                initial={propertyForForm}
-                onSubmitUpdate={handleUpdate}
-              />
-            </Card>
+            <PropertyForm
+              mode="edit"
+              initial={propertyForForm}
+              onSubmitUpdate={handleUpdate}
+            />
 
-            <Card className="border-rose-200/80 p-6">
+            <Card className="border-rose-200/80 bg-rose-50/30 p-5 sm:p-6">
               <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                 <div>
                   <h2 className="text-sm font-semibold text-rose-900">
-                    Delete property
+                    Danger zone · Delete property
                   </h2>
                   <p className="mt-0.5 text-xs text-zinc-600">
                     Permanently deletes this property along with its floors,
@@ -385,6 +476,7 @@ export default function PropertyWorkspacePage() {
                 <Button
                   variant="danger"
                   size="sm"
+                  className="shrink-0"
                   onClick={() => setDeleteOpen(true)}
                 >
                   <Trash2 className="h-3.5 w-3.5" />

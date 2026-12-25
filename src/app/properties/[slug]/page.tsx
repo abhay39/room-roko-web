@@ -163,7 +163,9 @@ export default function PropertyDetailPage() {
         }
         totalBeds += room.beds.length;
         for (const bed of room.beds) {
-          if (bed.status === "AVAILABLE") availableBeds++;
+          if (bed.status === "AVAILABLE" && !lockedBedIds.has(bed.id)) {
+            availableBeds++;
+          }
           const effective = bed.rent_override_paise ?? room.base_rent_paisa;
           if (effective > 0) lowestBedRent = Math.min(lowestBedRent, effective);
         }
@@ -182,7 +184,7 @@ export default function PropertyDetailPage() {
           ? lowestBedRent
           : 0,
     };
-  }, [property]);
+  }, [property, lockedBedIds]);
 
   if (loading) {
     return (
@@ -443,7 +445,16 @@ export default function PropertyDetailPage() {
                 </div>
               </div>
 
-              <div className="mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              <div
+                className={cn(
+                  "mt-5 grid grid-cols-1 gap-2.5",
+                  property.house_rules.length === 3
+                    ? "sm:grid-cols-3"
+                    : property.house_rules.length === 1
+                    ? "sm:grid-cols-1"
+                    : "sm:grid-cols-2"
+                )}
+              >
                 {property.house_rules.map((rule, idx) => (
                   <div
                     key={rule}
@@ -462,10 +473,10 @@ export default function PropertyDetailPage() {
           )}
         </div>
 
-        {/* Right Sidebar */}
-        <div className="space-y-5">
+        {/* Right Sidebar (sticky on desktop) */}
+        <div className="space-y-5 lg:sticky lg:top-24 lg:self-start">
           {/* Interactive Booking Summary Card */}
-          <div className="rounded-2xl border border-teal-200/90 bg-gradient-to-br from-teal-50/80 via-white to-emerald-50/50 p-5 shadow-sm">
+          <div className="rounded-2xl border border-teal-200/80 bg-gradient-to-br from-teal-50/90 via-white to-zinc-50/70 p-5 shadow-sm shadow-zinc-900/[0.03]">
             <div className="flex items-start justify-between gap-2">
               <div>
                 <span className="text-[11px] font-semibold uppercase tracking-wider text-teal-800">
@@ -612,7 +623,7 @@ export default function PropertyDetailPage() {
                 Hosted by
               </h2>
               <div className="mt-3 flex items-center gap-3">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-teal-600 to-emerald-600 text-sm font-bold text-white shadow-sm">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-teal-700 to-teal-500 text-sm font-bold text-white shadow-sm">
                   {property.owner.full_name?.charAt(0)?.toUpperCase() || "O"}
                 </div>
                 <div className="min-w-0 flex-1">

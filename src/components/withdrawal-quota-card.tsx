@@ -127,6 +127,20 @@ export function WithdrawalQuotaCard({
           <div className="h-8 w-px bg-zinc-100" />
           <div>
             <span className="block text-[10px] font-medium uppercase tracking-wider text-zinc-400">
+              Remaining
+            </span>
+            <span
+              className={cn(
+                "tabular-nums text-lg font-bold",
+                remaining > 0 ? "text-emerald-700" : "text-amber-700"
+              )}
+            >
+              {remaining}
+            </span>
+          </div>
+          <div className="h-8 w-px bg-zinc-100" />
+          <div>
+            <span className="block text-[10px] font-medium uppercase tracking-wider text-zinc-400">
               Next fee
             </span>
             <span

@@ -32,6 +32,12 @@ export function Footer() {
               My Bed Locks
             </Link>
             <Link
+              href="/tenancies"
+              className="transition-colors hover:text-teal-700"
+            >
+              My Stays
+            </Link>
+            <Link
               href="/dashboard"
               className="transition-colors hover:text-teal-700"
             >

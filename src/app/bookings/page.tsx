@@ -17,6 +17,7 @@ import {
   Lock,
   MapPin,
   RefreshCw,
+  RotateCcw,
   ShieldCheck,
   Snowflake,
 } from "lucide-react";
@@ -28,6 +29,7 @@ import {
   EmptyState,
   Skeleton,
 } from "@/components/ui";
+import { WithdrawLockModal } from "@/components/withdraw-lock-modal";
 import { WithdrawalQuotaCard } from "@/components/withdrawal-quota-card";
 import { api, ApiError } from "@/lib/api";
 import {
@@ -171,6 +173,8 @@ export default function BookingsHistoryPage() {
   const [error, setError] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<BedLockStatus | "ALL">("ALL");
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [withdrawTarget, setWithdrawTarget] =
+    useState<BedLockHistoryItem | null>(null);
 
   const loadHistory = useCallback(
     async (filter: BedLockStatus | "ALL" = statusFilter) => {
@@ -640,30 +644,59 @@ export default function BookingsHistoryPage() {
                     )}
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => void handleCopyId(lock.id)}
-                    className="inline-flex cursor-pointer items-center gap-1 rounded-md px-2 py-1 font-mono text-[11px] text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900"
-                    title="Copy Lock ID"
-                  >
-                    {copiedId === lock.id ? (
-                      <>
-                        <Check className="h-3 w-3 text-emerald-600" />
-                        Copied ID
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="h-3 w-3" />
-                        {lock.id.slice(0, 8)}…
-                      </>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Link
+                      href={`/bookings/${lock.id}`}
+                      className="inline-flex h-8 items-center gap-1 rounded-lg border border-zinc-200 bg-white px-3 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-50 hover:text-zinc-950"
+                    >
+                      View details
+                    </Link>
+                    {isLive && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+                        onClick={() => setWithdrawTarget(lock)}
+                      >
+                        <RotateCcw className="h-3.5 w-3.5" />
+                        {lock.status === "ACTIVE_HOLD" ? "Withdraw" : "Cancel"}
+                      </Button>
                     )}
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleCopyId(lock.id)}
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-md px-2 py-1 font-mono text-[11px] text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900"
+                      title="Copy Lock ID"
+                    >
+                      {copiedId === lock.id ? (
+                        <>
+                          <Check className="h-3 w-3 text-emerald-600" />
+                          Copied ID
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3 w-3" />
+                          {lock.id.slice(0, 8)}…
+                        </>
+                      )}
+                    </button>
+                  </div>
                 </div>
               </div>
             );
           })}
         </div>
       )}
+
+      <WithdrawLockModal
+        open={Boolean(withdrawTarget)}
+        onClose={() => setWithdrawTarget(null)}
+        lock={withdrawTarget}
+        quota={quota}
+        onWithdrawn={() => {
+          void loadHistory(statusFilter);
+        }}
+      />
     </div>
   );
 }

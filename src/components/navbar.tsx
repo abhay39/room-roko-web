@@ -51,6 +51,16 @@ export function Navbar() {
             label: "My Locks",
             active: pathname.startsWith("/bookings"),
           },
+          {
+            href: "/tenancies",
+            label: "My Stays",
+            active: pathname.startsWith("/tenancies"),
+          },
+          {
+            href: "/invoices",
+            label: "Invoices",
+            active: pathname.startsWith("/invoices"),
+          },
         ]
       : []),
     ...(canManageProperties

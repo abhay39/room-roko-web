@@ -1,33 +1,55 @@
 import type {
   AddStaffPayload,
+  ApproveBedLockPayload,
+  ApproveBedLockResponse,
   Bed,
   BedLock,
+  BedLockDetail,
   BedLockHistoryItem,
   BedLockStatus,
   BedStatus,
+  BillingRunPayload,
+  BillingRunResponse,
+  CloseTenancyPayload,
   CreateBedLockPayload,
   CreateBedPayload,
+  CreateCustomInvoicePayload,
+  CreateMeterReadingPayload,
   CreateRoomPayload,
+  CreateTenancyPayload,
   CursorPage,
+  EmailInvoiceResponse,
   HealthResponse,
+  Invoice,
   LockPolicy,
   LoginPayload,
   LoginResponse,
   ManagedProperty,
+  MarkRefundedPayload,
+  MeterReading,
+  OwnerCancelLockPayload,
   Property,
   PropertyBasePayload,
   PropertyFilters,
   PropertyFloor,
   PropertyRoom,
   PropertyStaff,
+  RaiseNoticePayload,
+  RecordOfflinePaymentPayload,
   RegisterPayload,
+  SettlementPreviewResponse,
   SingleProperty,
+  Tenancy,
+  TenancyStatus,
   UpdateBedPayload,
   UpdateProfilePayload,
   UpdatePropertyPayload,
   UpdateRoomPayload,
   UpdateStaffPayload,
   User,
+  VacateTenancyPayload,
+  WithdrawBedLockPayload,
+  WithdrawBedLockResponse,
   WithdrawalQuota,
 } from "./types";
 
@@ -461,4 +483,276 @@ export const api = {
     request<WithdrawalQuota>("/bed_lock/me/withdrawal-quota", {
       auth: true,
     }),
+
+  getBedLockDetail: (bedLockId: string) =>
+    request<BedLockDetail>(`/bed_lock/bed-lock/${encodeURIComponent(bedLockId)}`, {
+      auth: true,
+    }),
+
+  withdrawBedLock: (bedLockId: string, payload: WithdrawBedLockPayload = {}) =>
+    request<WithdrawBedLockResponse>(
+      `/bed_lock/bed-lock/${encodeURIComponent(bedLockId)}/withdraw`,
+      {
+        method: "POST",
+        body: payload,
+        auth: true,
+      }
+    ),
+
+  getPropertyBedLocks: (propertyId: string, status?: BedLockStatus) => {
+    const qs = status ? `?status=${encodeURIComponent(status)}` : "";
+    return request<BedLockHistoryItem[]>(
+      `/bed_lock/property/${encodeURIComponent(propertyId)}${qs}`,
+      { auth: true }
+    );
+  },
+
+  approveBedLock: (
+    bedLockId: string,
+    payload: ApproveBedLockPayload = {}
+  ) =>
+    request<ApproveBedLockResponse>(
+      `/bed_lock/bed-lock/${encodeURIComponent(bedLockId)}/approve`,
+      {
+        method: "POST",
+        body: payload,
+        auth: true,
+      }
+    ),
+
+  ownerCancelBedLock: (
+    bedLockId: string,
+    payload: OwnerCancelLockPayload = {}
+  ) =>
+    request<{ id: string; status: string; release_reason: string; message: string }>(
+      `/bed_lock/bed-lock/${encodeURIComponent(bedLockId)}/owner-cancel`,
+      {
+        method: "POST",
+        body: payload,
+        auth: true,
+      }
+    ),
+
+  // Tenancies
+  createTenancy: (payload: CreateTenancyPayload) =>
+    request<Tenancy>("/tenancies", {
+      method: "POST",
+      body: payload,
+      auth: true,
+    }),
+
+  getMyTenancies: (status?: TenancyStatus) => {
+    const qs = status ? `?status=${encodeURIComponent(status)}` : "";
+    return request<Tenancy[]>(`/tenancies/my-tenancies${qs}`, {
+      auth: true,
+    });
+  },
+
+  getPropertyTenancies: (propertyId: string, status?: TenancyStatus) => {
+    const qs = status ? `?status=${encodeURIComponent(status)}` : "";
+    return request<Tenancy[]>(
+      `/tenancies/property/${encodeURIComponent(propertyId)}${qs}`,
+      { auth: true }
+    );
+  },
+
+  getTenancyDetail: (tenancyId: string) =>
+    request<Tenancy>(`/tenancies/${encodeURIComponent(tenancyId)}`, {
+      auth: true,
+    }),
+
+  raiseNotice: (tenancyId: string, payload: RaiseNoticePayload) =>
+    request<Tenancy>(
+      `/tenancies/${encodeURIComponent(tenancyId)}/raise-notice`,
+      {
+        method: "POST",
+        body: payload,
+        auth: true,
+      }
+    ),
+
+  withdrawNotice: (tenancyId: string) =>
+    request<Tenancy>(
+      `/tenancies/${encodeURIComponent(tenancyId)}/withdraw-notice`,
+      {
+        method: "POST",
+        auth: true,
+      }
+    ),
+
+  vacateTenancy: (tenancyId: string, payload: VacateTenancyPayload = {}) =>
+    request<Tenancy>(
+      `/tenancies/${encodeURIComponent(tenancyId)}/vacate`,
+      {
+        method: "POST",
+        body: payload,
+        auth: true,
+      }
+    ),
+
+  closeTenancy: (tenancyId: string, payload: CloseTenancyPayload = {}) =>
+    request<Tenancy>(
+      `/tenancies/${encodeURIComponent(tenancyId)}/close`,
+      {
+        method: "POST",
+        body: payload,
+        auth: true,
+      }
+    ),
+
+  // Billing, Meter Readings & Invoices
+  createMeterReading: (
+    propertyId: string,
+    payload: CreateMeterReadingPayload
+  ) =>
+    request<MeterReading>(
+      `/billing/properties/${encodeURIComponent(propertyId)}/meter-readings`,
+      { method: "POST", body: payload, auth: true }
+    ),
+
+  listMeterReadings: (propertyId: string, roomId?: string) => {
+    const qs = roomId ? `?room_id=${encodeURIComponent(roomId)}` : "";
+    return request<MeterReading[]>(
+      `/billing/properties/${encodeURIComponent(propertyId)}/meter-readings${qs}`,
+      { auth: true }
+    );
+  },
+
+  runBilling: (propertyId: string, payload: BillingRunPayload = {}) =>
+    request<BillingRunResponse>(
+      `/billing/properties/${encodeURIComponent(propertyId)}/run`,
+      { method: "POST", body: payload, auth: true }
+    ),
+
+  listPropertyInvoices: (
+    propertyId: string,
+    opts?: { status?: string; month?: string }
+  ) => {
+    const params = new URLSearchParams();
+    if (opts?.status) params.set("status", opts.status);
+    if (opts?.month) params.set("month", opts.month);
+    const qs = params.toString() ? `?${params.toString()}` : "";
+    return request<Invoice[]>(
+      `/billing/properties/${encodeURIComponent(propertyId)}/invoices${qs}`,
+      { auth: true }
+    );
+  },
+
+  listMyInvoices: (status?: string) => {
+    const qs = status ? `?status=${encodeURIComponent(status)}` : "";
+    return request<Invoice[]>(`/billing/my-invoices${qs}`, { auth: true });
+  },
+
+  createCustomInvoice: (
+    tenancyId: string,
+    payload: CreateCustomInvoicePayload
+  ) =>
+    request<Invoice>(
+      `/billing/tenancies/${encodeURIComponent(tenancyId)}/invoice`,
+      { method: "POST", body: payload, auth: true }
+    ),
+
+  getInvoiceDetail: (invoiceId: string) =>
+    request<Invoice>(`/billing/invoices/${encodeURIComponent(invoiceId)}`, {
+      auth: true,
+    }),
+
+  getInvoiceEmailPreviewHtml: async (invoiceId: string): Promise<string> => {
+    const token = getAccessToken();
+    const res = await fetch(
+      `${API_PREFIX}/billing/invoices/${encodeURIComponent(invoiceId)}/email-preview`,
+      {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        cache: "no-store",
+      }
+    );
+    if (!res.ok) {
+      throw new ApiError("Could not load invoice preview", res.status);
+    }
+    return res.text();
+  },
+
+  sendInvoiceEmail: (invoiceId: string, toEmail?: string) =>
+    request<EmailInvoiceResponse>(
+      `/billing/invoices/${encodeURIComponent(invoiceId)}/send-email`,
+      {
+        method: "POST",
+        body: toEmail ? { to_email: toEmail } : {},
+        auth: true,
+      }
+    ),
+
+  recordOfflinePayment: (
+    invoiceId: string,
+    payload: RecordOfflinePaymentPayload
+  ) =>
+    request<Invoice>(
+      `/billing/invoices/${encodeURIComponent(invoiceId)}/offline-payment`,
+      { method: "POST", body: payload, auth: true }
+    ),
+
+  addInvoiceAdjustment: (
+    invoiceId: string,
+    payload: {
+      item_type: string;
+      description: string;
+      amount_paise: number;
+      send_email?: boolean;
+    }
+  ) =>
+    request<Invoice>(
+      `/billing/invoices/${encodeURIComponent(invoiceId)}/adjustments`,
+      { method: "POST", body: payload, auth: true }
+    ),
+
+  voidInvoice: (invoiceId: string, reason: string) =>
+    request<Invoice>(
+      `/billing/invoices/${encodeURIComponent(invoiceId)}/void`,
+      { method: "POST", body: { reason }, auth: true }
+    ),
+
+  previewSettlement: (
+    tenancyId: string,
+    payload: {
+      actual_vacate_date?: string | null;
+      electricity_paise?: number;
+      damages?: Array<{
+        description: string;
+        amount_paise: number;
+        photo_ref?: string | null;
+      }>;
+    } = {}
+  ) =>
+    request<SettlementPreviewResponse>(
+      `/billing/tenancies/${encodeURIComponent(tenancyId)}/settlement/preview`,
+      { method: "POST", body: payload, auth: true }
+    ),
+
+  finalizeSettlement: (
+    tenancyId: string,
+    payload: {
+      actual_vacate_date?: string | null;
+      electricity_paise?: number;
+      damages?: Array<{
+        description: string;
+        amount_paise: number;
+        photo_ref?: string | null;
+      }>;
+      notes?: string | null;
+      send_email?: boolean;
+    } = {}
+  ) =>
+    request<Invoice>(
+      `/billing/tenancies/${encodeURIComponent(tenancyId)}/settlement/finalize`,
+      { method: "POST", body: payload, auth: true }
+    ),
+
+  markSettlementRefunded: (
+    tenancyId: string,
+    payload: MarkRefundedPayload
+  ) =>
+    request<Invoice>(
+      `/billing/tenancies/${encodeURIComponent(tenancyId)}/settlement/mark-refunded`,
+      { method: "POST", body: payload, auth: true }
+    ),
 };
